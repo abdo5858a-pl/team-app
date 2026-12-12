@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" style="color-scheme: dark;"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechanical Design Appraisal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm appraisal form, a manager's working tool — clear, exact, no decoration
+   IDEA: the HR appraisal sheet itself, turned live: rows you fill, a score that adds up as you go
+   PICTURE: the employee's live score dial + the KPI form under it; team ladder in the side rail
+   COLOUR and TYPE: white, ink #14110f, ultramarine #1d2bd8, alert red; IBM Plex Sans Arabic + Inter for numbers
+   LAYOUT: side rail (team) | main sheet (KPIs 70% + competencies 30%) | team summary band below */
+:root{color-scheme:light dark;--grn:light-dark(#14923f,#4ade80);--red:light-dark(#d4321f,#ff6b57);--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mut:light-dark(#5f6470,#9a9db0);--line:light-dark(#e3e5ea,#262838);--soft:light-dark(#f4f5f8,#151726);--acc:light-dark(#1d2bd8,#8f99ff);--accs:light-dark(#e8eafd,#1c2150);--bad:light-dark(#c4321f,#ff7a66);--mid:light-dark(#b06a00,#f0b45a);--good:light-dark(#1d2bd8,#8f99ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+.num{direction:ltr;unicode-bidi:isolate}
+.num,input[type=number]{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.en{font-family:Inter,"IBM Plex Sans Arabic",system-ui,sans-serif}
+header{padding:22px max(4vw,16px) 18px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select,input,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{width:100%;min-height:80px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:8px;padding:0 16px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=dark] button.pri{color:#0d0e18}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{color:#0d0e18}}
+button.ghost{border-color:transparent;background:transparent;color:var(--mut)}
+button.danger{color:var(--bad)}
+#status{font-size:13px;color:var(--mut)}#status.dirty{color:var(--mid)}
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:70vh}
+aside{border-inline-end:1px solid var(--line);padding:20px 16px;background:var(--soft)}
+aside h2,.sec h2{font-size:15px;margin:0 0 10px;font-weight:700}
+.emp{display:block;width:100%;text-align:start;border:1px solid transparent;background:transparent;padding:10px 12px;margin-bottom:4px;font-weight:500;border-radius:10px}
+.emp.on{background:var(--bg);border-color:var(--acc)}
+.emp b{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.emp small{color:var(--mut);font-size:13px;display:block}
+.meter{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc);border-radius:3px}
+form.add{display:grid;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+main{padding:22px max(3vw,16px) 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.hero h2{font-size:clamp(26px,3vw,40px);line-height:1.05;margin:0}
+.hero .meta{color:var(--mut);font-size:14px;margin-top:6px}
+.dial{display:flex;align-items:center;gap:18px}
+.dial svg{width:150px;height:150px}
+.split{display:grid;gap:6px;font-size:14px}
+.split div{display:flex;justify-content:space-between;gap:16px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--accs);color:var(--acc)}
+.sec{margin-top:26px}
+.sec h2{font-size:19px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.sec h2 span{font-size:14px;color:var(--mut);font-weight:500}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:end;white-space:nowrap}
+.kd{font-size:14px;line-height:1.4}.kd small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+td input[type=number]{width:96px}td input.note{width:100%;min-width:120px}
+.pct{font-weight:600}.pct.lo{color:var(--bad)}.pct.md{color:var(--mid)}.pct.hi{color:var(--good)}
+.comp{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.comp header{all:unset;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.comp h3{margin:0;font-size:16px}.comp .lvl{color:var(--mut);font-size:13px;margin:4px 0 8px}
+.pt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.45}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:44px;padding:0 10px;font-family:Inter;font-weight:600}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button.on{background:var(--acc);color:#fff}
+.guide{font-size:13px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap;margin:6px 0 12px}
+.trend{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.tm{display:grid;grid-template-rows:auto 90px auto;gap:4px;padding:6px 2px;border:1px solid transparent;border-radius:8px;background:transparent;font-weight:500;min-height:0}
+.tm.on{border-color:var(--acc);background:var(--accs)}
+.tv{font-size:13px;font-weight:600;min-height:1.2em}.tl{font-size:12px;color:var(--mut)}
+.tb{position:relative;background:var(--soft);border-radius:4px;overflow:hidden}.tb i{position:absolute;inset:auto 0 0 0;background:var(--acc);border-radius:4px 4px 0 0}
+@media(max-width:600px){.trend{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}.tabs a{padding:8px 14px;border-radius:99px;color:var(--mut);text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--line);min-height:40px;display:inline-flex;align-items:center}.tabs a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tk-top{padding:18px max(4vw,16px) 6px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+.tk-stats{display:flex;gap:28px;flex-wrap:wrap}.tk-stats div{display:grid}.tk-stats b{font:600 clamp(26px,3vw,36px)/1.05 Inter,system-ui,sans-serif}.tk-stats span{font-size:13px;color:var(--mut)}
+.tk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;padding:12px max(4vw,16px) 16px}
+.pc{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;background:var(--bg);display:flex;flex-direction:column}
+.pc h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:10px}.pc h3 .num{font-size:14px;color:var(--mut);font-weight:600}
+.pc .meta{font-size:13px;color:var(--mut)}
+.tk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.tk .tt{font-size:15px;line-height:1.35;overflow-wrap:anywhere}.tk.done .tt{text-decoration:line-through;color:var(--mut)}
+.tk .tg{font-size:12px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.tk select.st{min-height:36px;padding:4px 6px;font-size:13px;font-weight:600;border-radius:99px}
+.st-todo{color:var(--mut)}.st-doing{color:var(--acc);border-color:var(--acc)!important}.st-done{background:var(--accs)!important;color:var(--acc)}.st-blocked{color:var(--bad);border-color:var(--bad)!important}
+.tk .nt{grid-column:2/4;font-size:14px;min-height:36px;padding:5px 9px}
+.tk .x{min-height:36px;padding:0 10px;border-color:transparent;color:var(--mut)}
+.pr-High{color:var(--bad);font-weight:600}.pr-Normal{}.pr-Low{opacity:.8}
+.old{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft)}.old h4{margin:0;font-size:13px;color:var(--mid)}
+.tkadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.tkadd .r2{grid-column:1/3;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.tkadd input,.tkadd select{min-height:40px;font-size:15px}
+.auto{display:grid;gap:2px;min-width:150px}.auto b{font-size:17px}.auto small{font-size:12px;color:var(--mut);line-height:1.35}
+.lnk{border:0;background:none;padding:0;min-height:32px;color:var(--acc);font-weight:600;font-size:13px;text-align:start;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tpan{display:flex;flex-wrap:wrap;gap:10px 26px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;margin:0 0 14px;background:var(--soft)}.tpan div{display:grid}.tpan b{font-size:22px;line-height:1.1}.tpan span{font-size:12px;color:var(--mut)}
+.bd{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:600;background:var(--soft)}.bd.ok{background:var(--accs);color:var(--acc)}.bd.late{color:var(--mid)}.bd.od{color:var(--bad);background:light-dark(#fdecea,#3a1612)}
+.dn{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}.dn label{display:flex;align-items:center;gap:6px}.dn input,.dn select{min-height:34px;padding:3px 8px;font-size:13px}
+.fl{display:grid;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
+.dl{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:end}.pre{display:flex;flex-wrap:wrap;gap:4px}
+.chipb{min-height:36px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:600;color:var(--mut)}.chipb.on{border-color:var(--acc);color:var(--acc);background:var(--accs)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;padding:12px max(4vw,16px) 20px}
+.lt{border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}.lt.is-p{border-color:color-mix(in srgb,var(--grn) 45%,var(--line))}.lt.is-a{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.lbtn{all:unset;box-sizing:border-box;display:flex;gap:16px;align-items:center;width:100%;padding:16px;cursor:pointer;min-height:96px}.lbtn:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.ln{display:grid;gap:1px}.ln b{font-size:17px}.ln small{font-size:13px;color:var(--mut)}
+.lamp{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;background:var(--line);box-shadow:inset 0 -2px 3px rgba(0,0,0,.15)}
+.lamp.big{width:58px;height:58px;box-shadow:inset 0 -6px 10px rgba(0,0,0,.18)}
+.lamp.on{background:radial-gradient(circle at 35% 30%,#ffffffb0 0 12%,transparent 42%),var(--grn);box-shadow:0 0 14px color-mix(in srgb,var(--grn) 60%,transparent),inset 0 -4px 8px rgba(0,0,0,.2)}
+.lamp.ab{background:radial-gradient(circle at 35% 30%,#ffffffa0 0 12%,transparent 42%),var(--red);box-shadow:0 0 14px color-mix(in srgb,var(--red) 55%,transparent),inset 0 -4px 8px rgba(0,0,0,.2)}
+.lamp{position:relative}.lamp.home{background:radial-gradient(circle at 35% 30%,#ffffffb0 0 12%,transparent 42%),var(--grn);outline:2px solid color-mix(in srgb,var(--grn) 50%,transparent);outline-offset:2px}
+.lamp i{position:absolute;inset:0;display:grid;place-items:center;font:700 9px/1 Inter,sans-serif;color:#fff;font-style:normal}.lamp.big i{font-size:22px}
+.locs{margin:0 16px 14px}.locs button{min-height:38px;font-family:inherit;font-size:14px;padding:0 16px}
+.pres{font-size:12px;color:var(--grn);font-weight:600}
+.lamp.off.big{background:radial-gradient(circle at 35% 30%,#ffffff80 0 10%,transparent 40%),var(--line)}
+.abx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:0 16px 14px}.abx select,.abx input{min-height:38px;font-size:14px;padding:4px 8px}
+.mt{border-collapse:collapse;font-size:13px}.mt th,.mt td{padding:4px 2px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}.mt th:first-child,.mt td:first-child{text-align:start;padding-inline-end:12px;position:sticky;left:0;background:var(--soft);z-index:1;font-weight:600}
+.mt th span{display:block;font-size:10px;color:var(--mut)}.mt .we{background:color-mix(in srgb,var(--line) 55%,transparent)}.mt .cur{outline:2px solid var(--acc);outline-offset:-2px}
+.mc{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:30px}.mc:focus-visible{outline:2px solid var(--acc)}
+.mt td.r,.mt th.r{text-align:end;padding-inline:8px}
+.lh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.abs{font-size:12px;color:var(--red);font-weight:600}
+.kn{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.src{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--mut)}.src.a{background:var(--accs);color:var(--acc)}
+.kd details{margin-top:4px;font-size:12px;color:var(--mut)}.kd summary{cursor:pointer;width:max-content;min-height:24px}
+.edf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);max-width:680px}
+.ov{position:fixed;inset:0;background:rgba(10,12,20,.45);display:grid;place-items:center;padding:16px;z-index:50}
+.ovb{background:var(--bg);border-radius:16px;padding:20px;width:min(640px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}.ovb h2{margin:0 0 12px;font-size:20px}.ovb .edf{border:0;padding:0;background:none}
+.lt{position:relative}.lt .lbtn{padding-inline-end:70px}.edb{position:absolute;top:10px;right:10px;min-height:32px;padding:0 10px;font-size:13px;color:var(--mut);border-color:var(--line)}.edb.in{position:static;margin-inline-start:6px;vertical-align:middle}.edb.ml{border-color:var(--grn);color:var(--grn)}.edb.ml.has-new{border-color:var(--mid);color:var(--mid);font-weight:700}.mailf{display:grid;gap:10px}.mailf input,.mailf textarea{width:100%;margin-top:3px}.mailf textarea{min-height:150px;resize:vertical;font-family:inherit;font-size:15px}
+.edit-btn{border-color:var(--acc);color:var(--acc)}
+button.danger{border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.mgr{margin-top:8px;font-size:14px;color:var(--mut)}.mgr input{min-height:38px;font-size:15px}
+.band{padding:26px max(4vw,16px) 40px;border-top:1px solid var(--line);background:var(--soft)}
+.band h2{margin:0 0 12px;font-size:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.scroll{overflow-x:auto}
+.empty{padding:60px 10px;text-align:center;color:var(--mut)}
+.note-s{font-size:13px;color:var(--mut);margin-top:10px}
+.confirm{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{border-inline-end:0;border-bottom:1px solid var(--line)}#list{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.emp{flex:0 0 200px}}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.dial svg{width:120px;height:120px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.pt{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.meter i,#arc{transition:all .4s ease}}
+</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1d2bd8">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+<header>
+  <div>
+    <nav class="tabs" aria-label="Pages"><a href="#attendance" id="tabR">Attendance</a><a href="#tasks" id="tabT">Daily tasks</a><a href="#appraisal" id="tabA">Monthly appraisal</a></nav>
+    <h1 id="h1" style="display:inline">Mechanical Design Team Appraisal</h1> <button class="lnk" id="h1Edit" aria-label="Rename section" title="Rename">✎</button>
+    <div id="teamEdit" hidden="" style="margin-top:6px"></div>
+    <p id="sub">Monthly appraisal · Performance = KPIs 70% + Competencies (KBIs) 30% — per the department BSC pack</p>
+    <div class="mgr" id="mgr"></div>
+  </div>
+  <div class="bar">
+    <span class="bar" id="apCtl"><label for="pm" style="font-size:14px;color:var(--mut)">Month</label>
+    <select id="pm"></select>
+    <label for="py" style="font-size:14px;color:var(--mut)">Year</label>
+    <select id="py"></select></span>
+    <span class="bar" id="tkCtl" hidden=""><button id="dPrev" aria-label="Previous day">‹</button><input type="date" id="tday" aria-label="Day"><button id="dNext" aria-label="Next day">›</button><button id="dToday">Today</button></span>
+    <button class="pri" id="save">Save</button>
+    <span id="status"></span>
+  </div>
+</header>
+<div id="pgA"><div class="wrap">
+  <aside>
+    <h2>Team</h2>
+    <div id="list"></div>
+    <form class="add" id="addf">
+      <h2 style="margin:0">Add employee</h2>
+      <input id="fn" placeholder="Employee name" required="">
+      <input id="fc" placeholder="Employee ID (optional)">
+      <select id="ft"></select>
+      <button class="pri" type="submit">Add</button>
+    </form>
+  </aside>
+  <main id="main"></main>
+</div>
+<section class="band">
+  <h2>Team summary <span class="bar"><button class="pri" id="xls" hidden="">Export all to Excel</button><button id="copy">Copy table</button><span id="xmsg" class="note-s" style="margin:0"></span></span></h2>
+  <div class="scroll" id="summary"></div>
+  <p class="note-s">KPI achievement = actual ÷ target (for “≤” KPIs such as error rate: target ÷ actual), capped at 100%. Competency = average score ÷ 3, as in the HR sheet. Indicative rating bands: ≥90 Outstanding, 75–89 Exceeds expectations, 60–74 Meets expectations, 50–59 Needs improvement, below 50 Unsatisfactory.</p>
+</section>
+</div>
+<div id="pgT" hidden="">
+  <section class="tk-top">
+    <div class="tk-stats" id="tkStats"></div>
+    <div class="bar"><button class="pri" id="xls2" hidden="">Export all to Excel</button><button id="imp">Import member file</button><input type="file" id="impf" accept=".json,application/json" hidden=""><span id="xmsg2" class="note-s" style="margin:0"></span><label for="tkF" style="font-size:14px;color:var(--mut)">Show</label><select id="tkF"></select></div>
+  </section>
+  <div class="tk-grid" id="tkGrid"></div>
+  <p class="note-s" style="padding:0 max(4vw,16px) 30px">“Email” sends that person their tasks file: it downloads their personal “Tasks - Name.html” and opens a ready email so you attach it and send. The badge shows how many tasks are new since you last emailed them. Add their email in Edit so “To” fills in. “Task file” downloads a personal tasks page you send to that employee; they log daily, export a file, and you bring it back with “Import member file”. Each task counts toward the appraisal month of its deadline. The light next to each name shows that day's attendance. Unfinished tasks from earlier days stay listed under “Open from earlier days” until they're done or moved to today. Tasks are included in the Excel export.</p>
+</div>
+<div id="pgR" hidden="">
+  <section class="tk-top">
+    <div class="tk-stats" id="atStats"></div>
+    <div class="bar"><button class="pri" id="atAll">Mark everyone present</button><button id="atClr">Clear day</button></div>
+  </section>
+  <div class="lgrid" id="atGrid"></div>
+  <section class="band" style="margin-top:8px">
+    <h2>Month view <span class="bar" style="font-size:14px;font-weight:500;color:var(--mut)">Work days <span id="wdays" class="pre"></span></span></h2>
+    <div class="scroll" id="atMonth"></div>
+    <p class="note-s">Tap a lamp to cycle: not marked → present (green) → absent (red). A green lamp marked H means working from home. Days outside the work week are shaded. Attendance % = present ÷ marked work days.</p>
+  </section>
+</div>
+<div class="ov" id="ov" hidden=""><div class="ovb" role="dialog" aria-modal="true" aria-labelledby="ovh"><h2 id="ovh">Edit employee</h2><div id="ovc"></div></div></div>
+<script type="application/json" id="state">{"ts":1797083383809,"emps":[{"id":"emx5vw58k","name":"Moaz Ali","code":"00363","title":"TL","evals":{"Nov 2026":{"k":{},"c":{},"cm":""},"Dec 2026":{"k":{"0":{"m":false,"a":50},"1":{"m":false,"a":7},"2":{"m":false,"a":70},"3":{"a":0,"m":true},"4":{"m":false,"a":70},"5":{"m":false,"a":50},"6":{"m":false,"a":70},"7":{"a":"","m":true}},"c":{"0":0,"1":0,"2":[0,0,0,0,0],"3":[0,0,0,0,0],"4":0,"5":0},"cm":""}},"phone":"0 10 80728222","email":"moaz.ali@askpowerline.com","hire":""},{"id":"emx5vwvj0","name":"Ahmed Rezk","code":"","title":"SR","evals":{"Nov 2026":{"k":{},"c":{},"cm":""},"Dec 2026":{"k":{},"c":{},"cm":""}},"phone":"0 10 28737955","email":"ahmed.rezk@askpowerline.com","hire":""},{"id":"emx5vxq9g","name":"Mohamed Samir","code":"00451","title":"SR","evals":{"Nov 2026":{"k":{},"c":{},"cm":""},"Dec 2026":{"k":{"0":{"m":false,"a":70},"1":{"m":false,"a":6},"2":{"m":false,"a":70},"3":{"m":false,"a":90},"4":{"a":0,"m":true},"5":{"m":false,"a":70},"6":{"m":false,"a":50}},"c":{"0":0,"1":0,"2":[0,0,0,0,0],"3":[0,0,0,0,0]},"cm":""}},"phone":"0 10 33991839","email":"mohamed.qati@askpowerline.com","hire":""},{"id":"emx5vy6f0","name":"Mohamed Helal","code":"00557","title":"ENG","evals":{"Nov 2026":{"k":{},"c":{},"cm":""},"Dec 2026":{"k":{"0":{"m":false,"a":60},"1":{"m":false,"a":7},"2":{"a":0,"m":true},"3":{"m":false,"a":70},"4":{"m":false,"a":70},"5":{"m":false,"a":80}},"c":{"0":0,"1":0,"2":[0,0,0,0,0],"3":[0,0,0,0,0]},"cm":""}},"phone":"0 10 13037979","email":"mohamed.helal@askpowerline.com","hire":""},{"id":"emx5vyjh9","name":"Ahmed Ashraf","code":"00566","title":"ENG","evals":{"Nov 2026":{"k":{},"c":{},"cm":""},"Dec 2026":{"k":{"0":{"m":false,"a":80},"1":{"m":false,"a":7},"2":{"a":0,"m":true},"3":{"m":false,"a":70},"4":{"m":false,"a":70},"5":{"m":false,"a":65}},"c":{"0":0,"1":0,"2":[0,0,0,0,0],"3":[0,0,0,0,0]},"cm":""}},"phone":"0 10 61120081","email":"ahmed.ashraf@askpowerline.com","hire":""},{"id":"emxfpv21e","name":"Ahmed_Abdo","code":"","title":"TL","evals":{"Dec 2026":{"k":{},"c":{},"cm":""}}}],"tasks":[{"id":"tmx8nuytnkaj","emp":"emx5vxq9g","date":"2026-12-06","due":"2026-12-06","kpi":2,"q":"","title":"LVK Prototype","project":"R&D","pri":"Normal","status":"done","note":"","created":"2026-12-04T07:27:12.588Z","doneOn":"2026-12-06"},{"id":"tmx8o69w686v","emp":"emx5vy6f0","date":"2026-12-06","due":"2026-12-10","kpi":0,"q":"","title":"PLGEAR 24 Adapting Cell and Service Panel","project":"509-26-Nile Fiber new Factory","pri":"High","status":"todo","note":"","created":"2026-12-04T07:36:00.151Z"},{"id":"tmx8o9fmhq0r","emp":"emx5vy6f0","date":"2026-12-06","due":"2026-12-06","kpi":0,"q":"","title":"PLGEAR12 Adapting Cell","project":"047-26-مول البستاني","pri":"High","status":"done","note":"Bom Added to the system except the Arc roof Cover(Modification) , Drawings & DXFs Exported","created":"2026-12-04T07:38:27.545Z","doneOn":"2026-12-06"},{"id":"tmx8oaqwfi7u","emp":"emx5vy6f0","date":"2026-12-06","due":"2026-12-13","kpi":0,"q":"","title":"PRAL12, 2+1 Assembly","project":"R&D","pri":"Normal","status":"todo","note":"","created":"2026-12-04T07:39:28.815Z"},{"id":"tmx8obmw2r14","emp":"emx5vy6f0","date":"2026-12-06","due":"2026-12-13","kpi":0,"q":"","title":"PRAL24,2+1 Assembly","project":"R&D","pri":"Normal","status":"todo","note":"","created":"2026-12-04T07:40:10.274Z"},{"id":"tmx8ocl4lmap","emp":"emx5vy6f0","date":"2026-12-06","due":"2026-12-06","kpi":0,"q":"","title":"PLGEAR Door Modifications","project":"R&D","pri":"Normal","status":"done","note":"","created":"2026-12-04T07:40:54.645Z","doneOn":"2026-12-09"},{"id":"tmx8odw5ubca","emp":"emx5vyjh9","date":"2026-12-08","due":"2026-12-13","kpi":0,"q":"","title":"PLGEAR24 Modifications to complete panel","project":"R&D","pri":"High","status":"todo","note":"The door design is done:  3 front doors, with the cylinder locks adjusted 2 rear doors 2 removable side panels  Pending review. Files: N:\\TEST AZAWY\\24kv","created":"2026-12-04T07:41:55.602Z"},{"id":"tmx8oekgcn42","emp":"emx5vyjh9","date":"2026-12-06","due":"2026-12-08","kpi":0,"q":"","title":"Pillars Library","project":"R&D","pri":"Normal","status":"done","note":"Pillar 7: done. Pillar 6: done, awaiting review. Pillar 5: work in progress.","created":"2026-12-04T07:42:27.084Z","doneOn":"2026-12-06"},{"id":"tmxbg4gic4bj","emp":"emx5vw58k","date":"2026-12-06","due":"2026-12-06","kpi":0,"q":"","title":"Closed NCR","project":"QA-NC-07112","pri":"High","status":"done","note":"","created":"2026-12-06T06:13:57.012Z","doneOn":"2026-12-07"},{"id":"tmxbgkcewq3b","emp":"emx5vyjh9","date":"2026-12-06","due":"2026-12-06","kpi":0,"q":"","title":"PLP Bom with new codes","project":"R&D","pri":"High","status":"done","note":"Task Summary – PLP Free Stand Re-coding  After obtaining the 1,900 PLP codes, the codes were reorganized into their proper classifications (small plates, power plates, cover plates, etc.). Many obsolete codes were then stopped after reviewing drawings and issue, order and usage history. As a result, the 1,900 codes were reduced to 600 active PLP codes, which were then coded.  The new codes were then applied to the Free Stand (PLP, IS2) manufacturing files:  Renaming: Parts, assemblies, drawings, DXF and PDF files and their folders were renamed to the new codes. All SolidWorks references were relinked so nothing broke. PDFs: All drawing PDFs were regenerated with the new codes, and missing PDFs were created. Cleanup: Files of disabled and obsolete codes were deleted, except files still needed by other assemblies. The remaining old-format items were reviewed and the unneeded ones deleted. Unused codes were removed from the Final Codes File. Report: A final report was issued covering file coverage per code, missing files, and the renamed and deleted items.  Result: The Free Stand library now fully follows the new PLP coding.","created":"2026-12-06T06:26:18.200Z","doneOn":"2026-12-08"},{"id":"tmxbm11w4frk","emp":"emx5vy6f0","date":"2026-12-06","due":"2026-12-07","kpi":0,"q":"","title":"PLGEAR12 Extension","project":"501-26Energya factory MVSWG extension","pri":"Normal","status":"done","note":"https://powerline.frappe.cloud/desk/powerline/request-for-design/RFD-26-01380","created":"2026-12-06T08:59:15.796Z","doneOn":"2026-12-06"},{"id":"tmxcyktgo2al","emp":"emx5vw58k","date":"2026-12-07","due":"2026-12-08","kpi":4,"q":"","title":"Revision","project":"RMU · AIS · PRAL-ABB","pri":"Normal","status":"doing","note":"N:\\Medium\\Sheetmetal\\M.V\\New to J\\M.V\\RMU\\AIS\\PRAL_ABB","created":"2026-12-07T07:38:19.560Z"},{"id":"mmxcynyvoelb","emp":"emx5vxq9g","date":"2026-12-07","due":"2026-12-08","kpi":0,"q":"","title":"449-26-Al-Manara For Trading and Supplying","project":"P-CSS 10ST- Y - Kiosk-1000KVA · MDB 2000A","pri":"Normal","status":"done","note":"شغال وهيخلص النهارده ان شاء الله","created":"2026-12-07T07:40:46.548Z","notified":true,"doneOn":"2026-12-08"},{"id":"mmxd79i4n9ho","emp":"emx5vw58k","date":"2026-12-07","due":"2026-12-07","kpi":2,"q":"","title":"CODING OLD PANEL FOR ALL DIMENSIONS","project":"","pri":"Normal","status":"done","note":"","doneOn":"2026-12-07","created":"2026-12-07T11:41:28.200Z","notified":true},{"id":"mmxeeg2wmdyt","emp":"emx5vw58k","date":"2026-12-08","due":"2026-12-08","kpi":0,"q":"","title":"update some new cods to solve copper problem","project":"","pri":"High","status":"done","note":"","doneOn":"2026-12-08","created":"2026-12-08T07:50:18.550Z","notified":true},{"id":"mmxenmo9nb2n","emp":"emx5vw58k","date":"2026-12-08","due":"2026-12-08","kpi":0,"q":"","title":"solving problem of 3-line pillar","project":"","pri":"High","status":"done","note":"","doneOn":"2026-12-08","created":"2026-12-08T12:07:22.715Z","notified":true},{"id":"mmxed8hcbcwb","emp":"emx5vyjh9","date":"2026-12-08","due":"2026-12-08","kpi":0,"q":"","title":"KSA to SR Upright Code Replacement","project":"","pri":"Normal","status":"done","note":"After unifying the PLP CORE local panel cells under one design, convert all Mounting Upright-KSE codes (7 codes) to the matching Mounting Upright-SR codes in all previous Work Orders. Block the KSE codes in the system (Planning) and stop ordering them (Procurement).","doneOn":"2026-12-08","created":"2026-12-08T07:16:24.395Z","notified":true},{"id":"tmxfpsb3upx6","emp":"emx5vwvj0","date":"2026-12-09","due":"2026-12-09","kpi":3,"q":"","title":"PLP Core samples","project":"R&D","pri":"Normal","status":"done","note":"PRODUCTION FILES ATTATCHED","created":"2026-12-09T05:55:31.002Z","doneOn":"2026-12-10"},{"id":"tmxfpu3ku9vj","emp":"emx5vxq9g","date":"2026-12-09","due":"2026-12-09","kpi":3,"q":"","title":"PDT10169901 Revision","project":"R&D","pri":"Normal","status":"done","note":"","created":"2026-12-09T05:56:54.558Z","doneOn":"2026-12-09"},{"id":"tmxfpw1l3ayz","emp":"emxfpv21e","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"Medium weights","project":"","pri":"High","status":"done","note":"","created":"2026-12-09T05:58:25.287Z","doneOn":"2026-12-10"},{"id":"tmxfpwvom8tb","emp":"emxfpv21e","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"Mechanical design presentation","project":"","pri":"Normal","status":"done","note":"","created":"2026-12-09T05:59:04.294Z","doneOn":"2026-12-10"},{"id":"tmxfpznksey6","emp":"emxfpv21e","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"PDT10509901 Revision","project":"","pri":"Normal","status":"todo","note":"","created":"2026-12-09T06:01:13.756Z"},{"id":"tmxfqwium2ft","emp":"emx5vxq9g","date":"2026-12-09","due":"2026-12-13","kpi":3,"q":"","title":"PRAL12 Compact revision","project":"R&D","pri":"Normal","status":"doing","note":"take it from helal","created":"2026-12-09T06:26:47.278Z"},{"id":"tmxfs0yx36gg","emp":"emxfpv21e","date":"2026-12-09","due":"2026-12-09","kpi":-1,"q":"","title":"interview sun at 10.00 am","project":"","pri":"Normal","status":"todo","note":"","created":"2026-12-09T06:58:14.343Z"},{"id":"tmx66oei93q2","emp":"emx5vwvj0","date":"2026-12-02","due":"2026-12-02","kpi":0,"q":"","title":"lv","project":"vv","pri":"Normal","status":"done","note":"","doneOn":"2026-12-02","created":"2026-12-02T13:50:40.497Z","notified":true},{"id":"mmxg8tcumevi","emp":"emx5vw58k","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"follow daily work","project":"","pri":"High","status":"done","note":"","created":"2026-12-09T14:48:12.622Z","notified":true,"doneOn":"2026-12-10"},{"id":"tmx67mp0l4vd","emp":"emx5vyjh9","date":"2026-12-02","due":"2026-12-02","kpi":0,"q":"","title":"dd","project":"ff","pri":"Normal","status":"done","note":"","doneOn":"2026-12-02","created":"2026-12-02T14:17:20.421Z","notified":true},{"id":"mmxg77o1u79b","emp":"emx5vyjh9","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"Modification List Report – Jan to Nov 2026","project":"","pri":"High","status":"done","note":"Exported the Modification List from the ERP to Excel for ahmed.ashraf and mahmoud.hassan (Jan 2026 onward, Submitted / Delivered only). Each sheet shows ID, Reason, Project, Date, Month, Added / Returned / Total values (from system valuations), Status, Approval State, Design Engineer and Owner, split by month with a monthly summary. Saved in N:\\AL-Azawy\\mod list.","doneOn":"2026-12-09","created":"2026-12-09T14:03:21.090Z","notified":true},{"id":"mmxg78e5nnjh","emp":"emx5vyjh9","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"Powerline Code Converter & BOM Builder","project":"","pri":"High","status":"done","note":"An offline tool to make working with the new coding system easier. It converts old item codes to new ones (and back) with their descriptions, and builds panel BOMs that are saved as Excel files named by project and panel. It currently holds 930 codes.","doneOn":"2026-12-09","created":"2026-12-09T14:03:54.923Z","notified":true},{"id":"mmxg7p4208vo","emp":"emx5vyjh9","date":"2026-12-09","due":"2026-12-09","kpi":0,"q":"","title":"Pillar Receiving & Inspection","project":"","pri":"Normal","status":"done","note":"Receive the pillar, check that its dimensions match the drawing, and verify that all external accessories are installed and match the specifications.","doneOn":"2026-12-09","created":"2026-12-09T14:16:54.984Z","notified":true}],"att":{"2026-12-03":{"emx5vw58k":{"s":"p","w":"home"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vy6f0":{"s":"p","w":"factory"},"emx5vyjh9":{"s":"p","w":"home"},"emx5vxq9g":{"s":"p","w":"factory"}},"2026-12-02":{"emx5vw58k":{"s":"p","w":"factory"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vxq9g":{"s":"p","w":"factory"},"emx5vy6f0":{"s":"p","w":"home"},"emx5vyjh9":{"s":"p","w":"factory"}},"2026-12-06":{"emx5vxq9g":{"s":"p","w":"factory"},"emx5vy6f0":{"s":"p","w":"factory"},"emx5vyjh9":{"s":"p","w":"factory"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vw58k":{"s":"p","w":"factory"}},"2026-12-07":{"emx5vw58k":{"s":"p","w":"factory"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vxq9g":{"s":"p","w":"factory"},"emx5vy6f0":{"s":"p","w":"factory"},"emx5vyjh9":{"s":"p","w":"factory"}},"2026-12-08":{"emx5vw58k":{"s":"p","w":"factory"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vxq9g":{"s":"p","w":"factory"},"emx5vyjh9":{"s":"p","w":"factory"},"emx5vy6f0":{"s":"p","w":"factory"}},"2026-12-09":{"emx5vw58k":{"s":"p","w":"factory"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vyjh9":{"s":"p","w":"factory"},"emx5vxq9g":{"s":"p","w":"factory"},"emx5vy6f0":{"s":"p","w":"factory"},"emxfpv21e":{"s":"p","w":"factory"}},"2026-12-10":{"emx5vw58k":{"s":"p","w":"factory"},"emx5vwvj0":{"s":"p","w":"factory"},"emx5vxq9g":{"s":"a","r":"annual"},"emx5vy6f0":{"s":"p","w":"factory"},"emx5vyjh9":{"s":"p","w":"factory"},"emxfpv21e":{"s":"p","w":"factory"}},"2026-12-13":{"emx5vw58k":{"s":"a","r":"annual"}}},"wd":[0,1,2,3,4],"tlog":[],"migN":true,"mgr":"Ahmed Abdelfattah"}</script>
+<script type="text/plain" id="memberTpl"><!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Daily Tasks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mut:light-dark(#5f6470,#9a9db0);--line:light-dark(#e3e5ea,#262838);--soft:light-dark(#f4f5f8,#151726);--acc:light-dark(#1d2bd8,#8f99ff);--accs:light-dark(#e8eafd,#1c2150);--bad:light-dark(#c4321f,#ff7a66);--mid:light-dark(#b06a00,#f0b45a);--grn:light-dark(#14923f,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic","Inter",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{padding:20px max(5vw,16px);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(22px,3vw,30px);margin:0;font-weight:700}
+header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+main{padding:18px max(5vw,16px) 60px;max-width:860px;margin:0 auto}
+select,input,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{min-height:44px;border-radius:8px;padding:0 16px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=dark] button.pri{color:#0d0e18}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{color:#0d0e18}}
+button.x{min-height:36px;padding:0 10px;border-color:transparent;color:var(--mut)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:64px;font-size:14px}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button.on{background:var(--acc);color:#fff}
+.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft);margin-bottom:16px}
+.add .wide{grid-column:1/-1}
+.add label{font-size:12px;color:var(--mut);font-weight:600;display:block}.add label input,.add label select{width:100%;margin-top:3px}.add>button{min-height:44px}
+.tk{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.tk.done{opacity:.72}.tk.done .tt{text-decoration:line-through}
+.tt{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.tg{grid-column:2/4;font-size:13px;color:var(--mut);display:flex;gap:8px 14px;flex-wrap:wrap;margin-top:2px}
+.st{min-height:40px;padding:4px 8px;font-weight:600;border-radius:99px;font-size:14px}
+.st-todo{color:var(--mut)}.st-doing{color:var(--acc);border-color:var(--acc)}.st-done{background:var(--accs);color:var(--acc)}.st-blocked{color:var(--bad);border-color:var(--bad)}
+.nt{grid-column:2/4;min-height:40px;font-size:14px}
+.dn{grid-column:1/4;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);padding-top:4px;border-top:1px dashed var(--line);margin-top:2px}
+.dn label{display:flex;align-items:center;gap:6px}.dn input,.dn select{min-height:36px;padding:3px 8px;font-size:13px}
+.bd{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:600;background:var(--soft)}.bd.ok{background:var(--accs);color:var(--acc)}.bd.late{color:var(--mid)}.bd.od{color:var(--bad)}
+.exp{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hint{background:var(--accs);color:var(--acc);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:16px}
+.empty{padding:40px 10px;text-align:center;color:var(--mut)}
+#msg{font-size:13px;color:var(--mut)}
+@media(max-width:560px){.tk{grid-template-columns:auto minmax(0,1fr)}.nt,.tg{grid-column:1/3}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h1">My Daily Tasks</h1>
+  <p id="sub"></p>
+</header>
+<main>
+  <div class="hint">Update your tasks every day: set each one's status, add a note, and mark it done with the date. Add any new task you worked on. When you're finished, press <b>Export my tasks</b> at the bottom and send the downloaded file to your manager.</div>
+  <div class="top">
+    <span class="seg" id="filter" role="group" aria-label="Filter"><button data-f="open" class="on">Open</button><button data-f="done">Done</button><button data-f="all">All</button></span>
+    <span class="num" id="count"></span>
+  </div>
+  <form class="add" id="addf">
+    <label class="wide">New task<input name="t" placeholder="What are you working on?" required aria-label="Task"></label>
+    <label>Project / order<input name="p" placeholder="Optional" aria-label="Project"></label>
+    <label>Counts toward<select name="k" id="ksel" aria-label="KPI"></select></label>
+    <label>Priority<select name="r"><option>Normal</option><option>High</option><option>Low</option></select></label>
+    <label>Deadline<input type="date" name="d" required aria-label="Deadline"></label>
+    <button class="pri" type="submit">Add task</button>
+  </form>
+  <div id="list"></div>
+</main>
+<div class="exp">
+  <button class="pri" id="exp">⬇ Export my tasks</button>
+  <span id="msg"></span>
+  <span style="flex:1"></span>
+  <span class="num" id="saved" style="font-size:13px;color:var(--mut)"></span>
+</div>
+<script>
+{
+const BOOT=__BOOT__;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STS=[['todo','To do'],['doing','In progress'],['done','Done'],['blocked','Blocked']];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=ymd(new Date());
+const nice=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const dd=(a,b)=>{const f=x=>{const[y,m,d]=x.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((f(a)-f(b))/864e5)};
+const LK='mdkpi-mem-'+BOOT.empId;
+let S={ts:0,tasks:(BOOT.tasks||[]).map(t=>({...t}))},filter='open';
+try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d&&Array.isArray(d.tasks)){const have=new Set(d.tasks.map(t=>t.id)),merged=d.tasks.slice();(BOOT.tasks||[]).forEach(bt=>{if(!have.has(bt.id))merged.push(Object.assign({},bt))});S={ts:Date.now(),tasks:merged}}}catch(e){}
+function save(){S.ts=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}$('#saved').textContent='Saved on this device'}
+const isDone=t=>t.status==='done',onTime=t=>isDone(t)&&(t.doneOn||t.due)<=t.due;
+function badge(t){if(isDone(t)){const d=dd(t.doneOn||t.due,t.due);return d<=0?'<span class="bd ok">Met deadline</span>':`<span class="bd late">Missed by ${d}d</span>`}
+ const d=dd(TODAY,t.due);return d>0?`<span class="bd od">Overdue ${d}d</span>`:d===0?'<span class="bd late">Due today</span>':`<span class="bd">Due ${esc(nice(t.due))} · ${-d}d left</span>`}
+const kName=i=>{const k=(BOOT.kpis||[]).find(x=>x[0]===i);return k?k[1]:(i===-1?'Not linked':'')};
+function kOpts(sel){return(BOOT.kpis||[]).map(([i,n])=>`<option value="${i}"${sel===i?' selected':''}>${esc(n)}</option>`).join('')}
+function row(t){const st=STS.map(([k,l])=>`<option value="${k}"${t.status===k?' selected':''}>${l}</option>`).join('');
+ return`<div class="tk${isDone(t)?' done':''}" data-t="${esc(t.id)}"><select class="st st-${esc(t.status)}" data-ts aria-label="Status">${st}</select><div class="tt">${esc(t.title)}</div><button class="x" data-del aria-label="Delete">✕</button>
+ <div class="tg">${badge(t)}${t.project?`<span>${esc(t.project)}</span>`:''}<span>${esc(t.pri)} priority</span>${t.kpi>=0?`<span>KPI: ${esc(kName(t.kpi))}</span>`:''}</div>
+ <input class="nt" data-nt value="${esc(t.note||'')}" placeholder="Note / update (optional)">
+ ${isDone(t)?`<div class="dn"><label>Deadline<input type="date" data-due value="${esc(t.due)}"></label><label>Done on<input type="date" data-don value="${esc(t.doneOn||'')}"></label><label>Quality<select data-q><option value="">Not assessed</option><option value="ok"${t.q==='ok'?' selected':''}>First time right</option><option value="err"${t.q==='err'?' selected':''}>Errors / rework</option></select></label></div>`:`<div class="dn"><label>Deadline<input type="date" data-due value="${esc(t.due)}"></label><label>KPI<select data-kp>${kOpts(t.kpi)}</select></label></div>`}</div>`}
+function render(){const list=S.tasks.filter(t=>filter==='all'||(filter==='open'?!isDone(t):isDone(t)));
+ list.sort((a,b)=>isDone(a)-isDone(b)||(a.due<b.due?-1:a.due>b.due?1:0));
+ $('#count').textContent=`${S.tasks.filter(t=>!isDone(t)).length} open · ${S.tasks.filter(isDone).length} done`;
+ $('#list').innerHTML=list.length?list.map(row).join(''):`<div class="empty">${filter==='done'?'No completed tasks yet.':filter==='open'?'No open tasks. Add what you are working on above.':'No tasks yet.'}</div>`}
+$('#h1').textContent='My Daily Tasks — '+BOOT.empName;
+$('#sub').textContent=BOOT.roleName+(BOOT.generated?' · sheet from '+BOOT.generated:'');
+$('#ksel').innerHTML=kOpts(BOOT.defKpi??-1);
+$('#addf').d.value=TODAY;
+$('#filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;[...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));render()});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const f=e.target,t=f.t.value.trim();if(!t)return;
+ S.tasks.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),emp:BOOT.empId,date:TODAY,due:f.d.value||TODAY,kpi:+f.k.value,q:'',title:t,project:f.p.value.trim(),pri:f.r.value,status:'todo',note:'',created:new Date().toISOString()});
+ save();render();f.t.value='';f.p.value='';f.t.focus()});
+const L=$('#list'),tOf=el=>S.tasks.find(t=>t.id===el.closest('[data-t]')?.dataset.t);
+L.addEventListener('change',e=>{const t=tOf(e.target),ds=e.target.dataset;if(!t)return;const y=scrollY;
+ if(ds.ts!==undefined){t.status=e.target.value;if(isDone(t)){if(!t.doneOn)t.doneOn=TODAY}else{delete t.doneOn;t.q=''}}
+ else if(ds.don!==undefined){if(e.target.value)t.doneOn=e.target.value}
+ else if(ds.q!==undefined)t.q=e.target.value;
+ else if(ds.due!==undefined){if(e.target.value)t.due=e.target.value}
+ else if(ds.kp!==undefined)t.kpi=+e.target.value;
+ else return;save();render();scrollTo(0,y)});
+L.addEventListener('input',e=>{const t=tOf(e.target);if(t&&e.target.dataset.nt!==undefined){t.note=e.target.value;save()}});
+L.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const t=tOf(b);if(!t)return;
+ if(b.dataset.sure){S.tasks=S.tasks.filter(x=>x!==t);save();render()}else{b.dataset.sure=1;b.textContent='Delete?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕'}},3000)}});
+async function saveFile(filename,blob){try{const dl=await window.claude?.use?.('downloads');if(dl){await dl.save({filename,data:blob});return}}catch(e){}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+$('#exp').addEventListener('click',async()=>{const out={type:'mdkpi-tasks',v:1,empId:BOOT.empId,empName:BOOT.empName,exportedAt:new Date().toISOString(),tasks:S.tasks};
+ const safe=BOOT.empName.replace(/[^\w؀-ۿ ]+/g,'').trim()||'tasks';
+ try{await saveFile(`Tasks ${safe} ${TODAY}.json`,new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));$('#msg').textContent='File downloaded — send it to your manager.'}
+ catch(e){$('#msg').textContent='Could not export, try again.'}});
+render();if(S.ts)$('#saved').textContent='Saved on this device';
+}
+@@CLOSESCRIPT@@
+</body>
+</html>
+</script>
+<script>
+{
+const SHELL='<!DOCTYPE html>\n'+document.documentElement.outerHTML.replace(/^<html([^>]*?)\sdata-theme="[^"]*"/,'<html$1');
+const T={
+TL:{n:'Mechanical Design Team Leader',k:[
+['Department mechanical packages released on schedule (all projects and orders)','Mechanical Design Packages Released on Schedule %','≥ 90%',15,'hi',90],
+['Department mechanical design error rate (design-related NCRs / ECNs)','Mechanical Design Error Rate %','≤ 5%',15,'lo',5],
+['Mechanical type tests passed first time (IP, IK, IAC, mechanical operation)','Mechanical Type Tests Passed First Time %','100%',10,'hi',100],
+['Approved design-to-cost savings on targeted enclosures','Cost Reduction on Targeted Enclosures %','≥ 5%',10,'hi',5],
+['New-product mechanical designs delivered per 2026 roadmap','New Product Mechanical Designs Delivered vs Roadmap %','100% of plan',5,'hi',100],
+['Team technical training and succession plan actions completed','Mechanical Design Training Plan Completion %','≥ 90%',5,'hi',90],
+['CAD / PDM tools and parametric library delivered per plan','CAD / PDM Tools Implemented vs Plan %','≥ 90%',5,'hi',90],
+['Department spend (prototypes, tooling, software) vs approved budget','Department Spend vs Approved Budget','Within budget',5,'bud',0]],
+c:[['Core','Collaboration','L4',5],['Core','Customer Focus','L4',5],
+['Functional','Design Review, Release & Change Control','',5,['Runs design reviews at concept, detailed design and pre-production stages with defined entry criteria, attendees and recorded actions.','Releases mechanical packages to production only when the release checklist is complete (drawings, DXF, BOM, part codes, assembly instructions, approvals).','Operates the ECR / ECN process so that every change is assessed for cost, stock, type-test impact and lead time, approved and implemented within the agreed time.','Analyses design-related NCRs and rework monthly, identifies recurring causes and closes corrective actions with QC and Production.','Maintains the mechanical design procedures, CAD / PDM standards and checklists, and audits team compliance at least twice a year.']],
+['Functional','Value Engineering & Design-to-Cost','',5,['Maintains an annual cost-down list of enclosures and parts with baseline cost, target saving, owner and due date.','Analyses cost drivers (material grade and thickness, part count, hardware, fabrication and painting hours, outsourcing) using costing and production data.','Evaluates make-or-buy and local-supplier alternatives with Procurement, covering quality, lead time and type-test impact.','Implements approved changes through controlled ECNs without compromising type-tested performance or safety.','Tracks realised savings against target and reports them to the R&D Manager at least semi-annually.']],
+['Managerial','Leadership & Decision Making','L4',5],['Managerial','Strategic Thinking','L4',5]]},
+SR:{n:'Senior Mechanical Design Engineer',k:[
+['Assigned project milestones and mechanical packages delivered on schedule','Mechanical Design Packages Released on Schedule %','≥ 90%',15,'hi',90],
+['Design-related NCRs / ECNs on own and reviewed packages','Mechanical Design Error Rate %','≤ 5% of packages',15,'lo',5],
+['Mechanical type-test packages submitted on schedule and passed first time','Mechanical Type Tests Passed First Time %','100%',10,'hi',100],
+['Complete mechanical design (models, drawings, BOM) ready before prototype of assigned new products','New Product Mechanical Designs Delivered vs Roadmap %','100%',10,'hi',100],
+['Design-to-cost / fabrication-hour reduction proposals approved and implemented','Cost Reduction on Targeted Enclosures %','≥ 2 per year (≥ 5% saving each)',10,'cnt',2],
+['Assigned design guidelines, DFM rules and parametric library items issued','Planned Design Guidelines / CAD Standards Issued %','≥ 90%',5,'hi',90],
+['Sales & Tendering enclosure feasibility requests answered within 2 working days','Sales & Tendering Requests Answered within 2 Working Days %','≥ 90%',5,'hi',90]],
+c:[['Core','Collaboration','L3',10],['Core','Customer Focus','L3',10],
+['Functional','Enclosure Engineering & Design Analysis','',5,['Translates product ratings and customer / standard requirements into a documented enclosure design input (dimensions, forms of separation, IP / IK, IAC, ventilation, lifting and transport loads).','Compares design concepts using calculations, FEA or test evidence (stiffness, lifting, heat dissipation, arc pressure relief) and records why the selected concept was chosen.','Designs complex assemblies (pressure-relief flaps and ducts, sealed doors, outdoor housings, mechanical interlocks) that work at prototype stage without major redesign.','Reviews drawings, flat patterns and BOMs of Mechanical Design Engineers against a defined checklist and returns clear, actionable comments within 2 working days.','Builds and maintains parametric models and the standard enclosure library so that project variants are generated without remodelling.']],
+['Functional','Standards Compliance & Type-Test Certification','',5,['Identifies the applicable enclosure requirements for each product (IEC 61439-1/-2, IEC 62271-200/-202, IEC 60529, IEC 62262) and records them in a compliance matrix.','Verifies the design against each mechanical requirement (IP, IK, IAC, forms of separation, mechanical operation, lifting) by calculation, check or pre-test before the type test.','Prepares the mechanical part of type-test packages (drawings, BOM, material and finish data, sample configuration) complete and accurate at first submission.','Analyses mechanical test failures or certifier comments, identifies the root cause, implements and verifies the correction, and keeps retest evidence.','Confirms that project-specific variants stay within the type-tested design baseline and records any deviation for approval.']]]},
+ENG:{n:'Mechanical Design Engineer',k:[
+['Assigned drawings, DXF files and BOMs delivered by the agreed date','Mechanical Design Packages Released on Schedule %','≥ 90%',20,'hi',90],
+['Drawing / flat-pattern / BOM errors found after release','Mechanical Design Error Rate %','≤ 5% of released documents',15,'lo',5],
+['Standard library parts and hardware used in own designs','Standard Part Reuse Ratio %','≥ 70% of parts',10,'hi',70],
+['Shop-floor queries on own designs resolved within 1 working day','Shop-Floor Design Queries Resolved within 1 Working Day %','≥ 90%',10,'hi',90],
+['GA drawings, dimensions and weights for Sales & Tendering issued within 2 working days','Sales & Tendering Requests Answered within 2 Working Days %','≥ 90%',10,'hi',90],
+['Personal technical training plan completed','Mechanical Design Training Plan Completion %','≥ 90%',5,'hi',90]],
+c:[['Core','Collaboration','L2',10],['Core','Customer Focus','L2',10],
+['Functional','Sheet-Metal Design & Manufacturability (DFM)','',5,["Models enclosure parts in the CAD sheet-metal module using the company material / thickness tables, standard bend radii and K-factors, so flat patterns match the factory's press-brake tooling without workshop correction.",'Applies DFM rules in every design (minimum flange and hole-to-bend distances, bend reliefs, standard hole sizes and PEM hardware) and avoids features the workshop cannot punch, cut or bend.','Uses standard parts and hardware from the approved library before creating new parts, and justifies any new part at design review.','Checks assemblies for interference, fit-up, door swing, gland-plate access and clearances to live parts before submitting for review.','Considers nesting, material utilisation and fabrication / assembly time, and proposes at least one simplification or saving per assigned project.']],
+['Functional','R&D Documentation & Design Transfer','',5,['Prepares part, assembly, welding and painting drawings to company CAD standards with correct title block, material, finish, tolerances, revision and part numbers.','Checks own drawings, DXF files and BOMs against the design input and the mechanical design checklist before submission, so that reviewer comments are minor and decrease over time.','Applies revision control to every change (ECR / ECN reason, date and approval recorded) and removes superseded drawings and DXF files from the workshop and shared folders.','Keeps mechanical BOMs, part codes and item master data consistent with the released design and updates them within 5 working days of an approved change.','Hands released packages to Production (sheet-metal workshop, assembly, painting) with clear assembly instructions, and answers shop-floor queries within 1 working day.']]]}};
+const LV={L2:'Confirms shared deliverables/owners/dates, communicates changes early; clarifies customer requirement & keeps commitments.',L3:'Coordinates multi-contributor work and cross-functional handoffs; anticipates customer needs and fixes recurring causes.',L4:'Sets cross-team coordination mechanisms; balances customer value vs cost/risk; leads complex decisions, delegates to emerging leaders; builds multi-period functional priorities.'};
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],YEARS=(()=>{const c=new Date().getFullYear(),a=[];for(let y=2026;y<=Math.max(2026,c)+3;y++)a.push(y);return a})();
+const PERIODS=YEARS.flatMap(y=>MN.map(m=>m+' '+y));
+const NOW=(()=>{const d=new Date();return MN[d.getMonth()]+' '+d.getFullYear()})();
+const yearOf=p=>p.slice(-4),monthsOf=y=>MN.map(m=>m+' '+y);
+const SC=[[1,'Below requirement'],[2,'Meets requirement'],[3,'Exceeds requirement']];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=JSON.parse($('#state').textContent),dirty=false,art=null;
+const LK='mdkpi-draft-m',UK='mdkpi-ui-m';
+try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d&&d.ts>S.ts){S=d;dirty=true}}catch(e){}
+S.tasks=S.tasks||[];S.att=S.att||{};S.wd=S.wd||[0,1,2,3,4];
+S.emps.forEach(e=>Object.values(e.evals||{}).forEach(x=>Object.values(x.k||{}).forEach(v=>{if(v.m===undefined&&v.a!==undefined&&v.a!==null&&v.a!=='')v.m=true})));
+const defK=title=>(MET[title]||[]).indexOf('ot');
+S.tasks.forEach(t=>{if(!t.due)t.due=t.date;if(t.kpi===undefined){const e=S.emps.find(x=>x.id===t.emp);t.kpi=e?defK(e.title):-1}if(t.q===undefined)t.q=''});
+if(!S.migN){S.tasks.forEach(t=>{t.notified=true});S.migN=true}
+let ui={sel:S.emps[0]?.id||null,p:PERIODS.includes(NOW)?NOW:PERIODS[0]};
+try{Object.assign(ui,JSON.parse(localStorage.getItem(UK)||'{}'))}catch(e){}
+if(!PERIODS.includes(ui.p))ui.p=PERIODS.includes(NOW)?NOW:PERIODS[0];
+if(!S.emps.find(e=>e.id===ui.sel))ui.sel=S.emps[0]?.id||null;
+const saveUI=()=>{try{localStorage.setItem(UK,JSON.stringify(ui))}catch(e){}};
+function touch(){S.ts=Date.now();dirty=true;try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}status()}
+function status(){const s=$('#status');s.className=dirty?'dirty':'';s.textContent=dirty?(art?'Unsaved changes':'Saved in this browser only'):'All changes saved'}
+function ev(e,p){e.evals[p]=e.evals[p]||{k:{},c:{},cm:''};return e.evals[p]}
+function ach(k,a){if(a===undefined||a===null||a==='')return null;const[, , ,w,t,tv]=k;
+ if(t==='bud')return a==='in'?1:0;a=+a;if(isNaN(a))return null;
+ if(t==='hi'||t==='cnt')return Math.max(0,Math.min(1,a/tv));
+ if(t==='lo')return a<=tv?1:tv/a;return null}
+function cval(c,v){if(c[4]){const a=(v||[]).filter(x=>x);return a.length?{s:a.reduce((p,q)=>p+q,0)/a.length,n:a.length,of:5}:null}return v?{s:v,n:1,of:1}:null}
+const SN={TL:[['On-time packages','≥ 90%'],['Design error rate','≤ 5%'],['Type tests passed 1st time','100%'],['Cost saving on enclosures','≥ 5%'],['New products vs roadmap','100%'],['Team training plan','≥ 90%'],['CAD / PDM tools vs plan','≥ 90%'],['Spend vs budget','Within budget']],
+SR:[['On-time packages','≥ 90%'],['Design error rate','≤ 5%'],['Type tests passed 1st time','100%'],['New products ready on time','100%'],['Cost-down proposals','≥ 2 / year'],['Design guidelines issued','≥ 90%'],['Sales requests in ≤ 2 days','≥ 90%']],
+ENG:[['On-time drawings & BOMs','≥ 90%'],['Errors after release','≤ 5%'],['Standard parts reuse','≥ 70%'],['Shop-floor queries in ≤ 1 day','≥ 90%'],['Sales requests in ≤ 2 days','≥ 90%'],['Training plan','≥ 90%']]};
+const kName=(title,i)=>(SN[title]||[])[i]?.[0]||T[title].k[i][1];
+const kTgt=(title,i)=>(SN[title]||[])[i]?.[1]||T[title].k[i][2];
+const MHOW={ot:'tasks done by deadline',dn:'tasks completed by deadline',ft:'tasks right first time',err:'completed tasks with errors'};
+const MET={TL:['ot','err','ft',null,'ot','dn','dn',null],SR:['ot','err','ft','ot',null,'dn','ot'],ENG:['ot','err',null,'ot','ot','dn']};
+const MLBL={ot:'% of linked tasks done by their deadline',dn:'% of linked tasks completed by their deadline',ft:'% of linked tasks accepted first time',err:'% of all completed tasks with errors / rework'};
+const monOf=d=>{const[y,m]=d.split('-');return MN[+m-1]+' '+y};
+const dayDiff=(a,b)=>{const f=x=>{const[y,m,d]=x.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((f(a)-f(b))/864e5)};
+const isDone=t=>t.status==='done',onTime=t=>isDone(t)&&(t.doneOn||t.due)<=t.due;
+const ttl=(e,p)=>(e.evals&&e.evals[p]&&e.evals[p].t)||e.title;
+const em=(e,p)=>{const t=ttl(e,p);return t===e.title?e:Object.assign(Object.create(e),{title:t})};
+function tkm(e,p,i){e=em(e,p);const m=(MET[e.title]||[])[i];if(!m)return null;const all=S.tasks.filter(t=>t.emp===e.id&&monOf(t.due)===p);
+ if(m==='err'){const a=all.filter(t=>isDone(t)&&t.q);if(!a.length)return null;const n=a.filter(t=>t.q==='err').length;return{v:n/a.length*100,txt:`${n} of ${a.length} assessed tasks with errors`}}
+ const L=all.filter(t=>t.kpi===i);
+ if(m==='ft'){const a=L.filter(t=>isDone(t)&&t.q);if(!a.length)return null;const n=a.filter(t=>t.q==='ok').length;return{v:n/a.length*100,txt:`${n} of ${a.length} first time right`}}
+ const c=L.filter(t=>isDone(t)||t.due<TODAY);if(!c.length)return null;
+ const n=m==='ot'?c.filter(onTime).length:c.filter(isDone).length;return{v:n/c.length*100,txt:`${n} of ${c.length} ${m==='ot'?'on time':'completed'}`}}
+function actv(e,p,i){e=em(e,p);const x=e.evals[p]||{k:{}},v=x.k[i]||{};if((MET[e.title]||[])[i]&&!v.m){const r=tkm(e,p,i);return r?r.v:null}return v.a}
+function score(e,p){e=em(e,p);const t=T[e.title],x=e.evals[p]||{k:{},c:{}};let kp=0,kd=0,kn=0,cp=0,cn=0,ct=0;
+ t.k.forEach((k,i)=>{const a=ach(k,actv(e,p,i));if(a!==null){kp+=k[3]*a;kn++}});
+ t.c.forEach((c,i)=>{const v=cval(c,x.c[i]);ct+=c[4]?5:1;if(v){cp+=c[3]*v.s/3;cn+=v.n}});
+ const done=(kn+cn)/(t.k.length+ct);return{kp,cp,tot:kp+cp,done,kn,kt:t.k.length}}
+function ytd(e,p){const ms=monthsOf(yearOf(p)).filter(m=>score(e,m).done>0);if(!ms.length)return null;const t=ms.map(m=>score(e,m));return{n:ms.length,kp:t.reduce((a,b)=>a+b.kp,0)/ms.length,cp:t.reduce((a,b)=>a+b.cp,0)/ms.length,tot:t.reduce((a,b)=>a+b.tot,0)/ms.length}}
+const trendSec=e=>{const y=ytd(e,ui.p);return`<h2>Monthly trend ${esc(yearOf(ui.p))} <span>${y?`Year-to-date average ${f1(y.tot)} / 100 over ${y.n} month${y.n>1?'s':''}`:'No months scored yet'}</span></h2>${trend(e)}`};
+function trend(e){const y=yearOf(ui.p);return`<div class="trend" role="list" aria-label="Monthly totals ${y}">${monthsOf(y).map((m,i)=>{const s=score(e,m),on=m===ui.p;return`<button type="button" role="listitem" class="tm${on?' on':''}" data-m="${m}" title="${m}: ${s.done?f1(s.tot):'no data'}"><span class="tv num">${s.done?Math.round(s.tot):''}</span><span class="tb"><i style="height:${s.done?Math.max(3,s.tot):0}%"></i></span><span class="tl">${MN[i]}</span></button>`}).join('')}</div>`}
+const band=v=>v>=90?'Outstanding':v>=75?'Exceeds expectations':v>=60?'Meets expectations':v>=50?'Needs improvement':'Unsatisfactory';
+const cls=v=>v>=.9?'hi':v>=.7?'md':'lo';
+const f1=n=>(Math.round(n*10)/10).toLocaleString('en',{maximumFractionDigits:1});
+function renderList(){const p=ui.p;
+ $('#list').innerHTML=S.emps.length?S.emps.map(e=>{const s=score(e,p);return`<button class="emp${e.id===ui.sel?' on':''}" data-id="${esc(e.id)}"><b><span>${esc(e.name)}</span><span class="num">${s.done?f1(s.tot):'—'}</span></b><small class="en">${esc(T[e.title].n)}</small><div class="meter"><i style="width:${Math.min(100,s.tot)}%"></i></div></button>`}).join(''):'<p class="note-s">No employees yet — add the first one below.</p>'}
+function dial(v){const r=62,C=2*Math.PI*r,o=C*(1-Math.min(100,v)/100);return`<svg viewBox="0 0 150 150" role="img" aria-label="Score ${f1(v)} of 100"><circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="arc" cx="75" cy="75" r="${r}" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 75 75)"/><text x="75" y="80" text-anchor="middle" font-family="Inter" font-weight="600" font-size="34" fill="var(--ink)">${f1(v)}</text><text x="75" y="102" text-anchor="middle" font-family="Inter" font-size="12" fill="var(--mut)">/ 100</text></svg>`}
+function taskPanel(e,p){const L=S.tasks.filter(t=>t.emp===e.id&&monOf(t.due)===p);
+ const ot=L.filter(onTime).length,late=L.filter(t=>isDone(t)&&!onTime(t)).length,od=L.filter(t=>!isDone(t)&&t.due<TODAY).length,open=L.filter(t=>!isDone(t)&&t.due>=TODAY).length,er=L.filter(t=>isDone(t)&&t.q==='err').length;
+ return`<div class="tpan"><div><b class="num">${L.length}</b><span>Tasks with deadline in ${esc(p)}</span></div><div><b class="num">${ot}</b><span>Met deadline</span></div><div><b class="num" style="color:var(--mid)">${late}</b><span>Missed deadline</span></div><div><b class="num" style="color:var(--bad)">${od}</b><span>Overdue (not done)</span></div><div><b class="num">${open}</b><span>Still open</span></div><div><b class="num" style="color:var(--bad)">${er}</b><span>Errors / rework</span></div>${(()=>{const st=monStats(e,p.slice(-4)+'-'+String(MN.indexOf(p.slice(0,3))+1).padStart(2,'0'));return`<div><b class="num" style="color:var(--grn)">${st.p}</b><span>Days present (${st.fc} factory · ${st.hm} home)</span></div><div><b class="num" style="color:var(--bad)">${st.a}</b><span>Days absent</span></div>`})()}<a href="#tasks" class="lnk" style="align-self:center">Open daily tasks →</a><a href="#attendance" class="lnk" style="align-self:center">Attendance →</a></div>`}
+function renderMain(){let e=S.emps.find(x=>x.id===ui.sel);const m=$("#main");
+ if(!e){m.innerHTML='<div class="empty">Pick an employee from the list, or add a new one, to start the appraisal.</div>';return}
+ const E0=e;e=em(e,ui.p);const t=T[e.title],x=ev(e,ui.p),s=score(e,ui.p);
+ const kr=t.k.map((k,i)=>{const v=x.k[i]||{},mt=MET[e.title][i],tv=mt?tkm(e,ui.p,i):null,a=ach(k,actv(e,ui.p,i));
+  const inp=mt&&!v.m?`<div class="auto"><b class="num">${tv?f1(tv.v)+'%':'—'}</b><small>${tv?esc(tv.txt):'No tasks yet'}</small><button type="button" class="lnk" data-ov="${i}">Edit manually</button></div>`:(mt?`<div class="auto">`:'')+(k[4]==='bud'?`<select data-k="${i}" aria-label="Actual"><option value="">—</option><option value="in"${v.a==='in'?' selected':''}>Within budget</option><option value="out"${v.a==='out'?' selected':''}>Over budget</option></select>`:`<input type="number" step="any" min="0" data-k="${i}" value="${esc(v.a??'')}" aria-label="Actual" placeholder="${k[4]==='cnt'?'count':'%'}">`)+(mt&&v.m?`<button type="button" class="lnk" data-au="${i}">Back to auto${tv?' ('+f1(tv.v)+'%)':''}</button></div>`:'');
+  return`<tr><td class="kd en"><b class="kn">${esc(kName(e.title,i))}</b><span class="src ${mt&&!v.m?'a':'m'}">${mt&&!v.m?'Auto from tasks':'Manual entry'}</span><details><summary>Details</summary>${esc(k[0])}</details></td><td class="r en">${esc(kTgt(e.title,i))}</td><td class="r num">${k[3]}%</td><td>${inp}</td><td class="r num pct ${a===null?'':cls(a)}">${a===null?'—':Math.round(a*100)+'%'}</td><td class="r num">${a===null?'—':f1(k[3]*a)}</td><td><input class="note" data-n="${i}" value="${esc(v.n||'')}" placeholder="Note / evidence"></td></tr>`}).join('');
+ const cr=t.c.map((c,i)=>{const v=x.c[i],cv=cval(c,v);
+  const seg=(val,attr)=>`<span class="seg" role="group">${SC.map(([n,l])=>`<button type="button" ${attr} data-v="${n}" title="${l}" class="${val===n?'on':''}" aria-pressed="${val===n}">${n}</button>`).join('')}</span>`;
+  const body=c[4]?c[4].map((pt,j)=>`<div class="pt"><span class="en">${j+1}. ${esc(pt)}</span>${seg((v||[])[j],`data-c="${i}" data-j="${j}"`)}</div>`).join(''):`<div class="lvl en">${esc(c[2])} — ${esc(LV[c[2]]||'HR competency framework level')}</div><div class="pt"><span>Rating at the required level</span>${seg(v,`data-c="${i}"`)}</div>`;
+  return`<div class="comp"><header><h3 class="en">${esc(c[1])}</h3><span><span class="chip">${esc(c[0])} · ${c[3]}%</span> <span class="num" style="font-weight:600">${cv?f1(c[3]*cv.s/3)+' / '+c[3]:'—'}</span></span></header>${c[4]?`<div class="lvl">${cv?`Average ${f1(cv.s)} / 3 (${cv.n} of 5 points)`:'Score each point 1–3'}</div>`:''}${body}</div>`}).join('');
+ m.innerHTML=`<div class="hero"><div><h2>${esc(e.name)}</h2><div class="meta"><span class="en">${esc(t.n)}</span>${e.code?' · ID '+esc(e.code):''} · ${esc(ui.p)}${E0.title!==e.title?' <span class="chip" style="background:var(--soft);color:var(--mut)">role this month</span>':''}</div>${[E0.phone,E0.email,E0.hire?'Joined '+E0.hire:''].filter(Boolean).length?`<div class="meta">${[E0.phone,E0.email,E0.hire?'Joined '+E0.hire:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><span id="chips" style="display:contents">${chipsH(s)}</span></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" id="ctl"><button id="ren" class="edit-btn">✎ Edit employee</button><button class="danger" id="del">Delete employee</button></div></div><div class="dial">${dial(s.tot)}<div class="split">${splitH(s)}</div></div></div>
+ <section class="sec" id="trs">${trendSec(e)}</section>
+ <section class="sec"><h2>Key Performance Indicators <span>70% of the appraisal</span></h2>${taskPanel(e,ui.p)}<div class="scroll"><table class="stack"><thead><tr><th>KPI</th><th class="r">Target</th><th class="r">Weight</th><th>Actual</th><th class="r">Achievement</th><th class="r">Points</th><th>Notes</th></tr></thead><tbody>${kr}</tbody></table></div></section>
+ <section class="sec"><h2>Competencies (KBIs) <span>30% of the appraisal</span></h2><div class="guide">${SC.map(([n,l])=>`<span><b class="num">${n}</b> ${l}</span>`).join('')}</div>${cr}</section>
+ <section class="sec"><h2>Manager comments</h2><textarea id="cm" placeholder="Strengths, development areas, training plan…">${esc(x.cm||'')}</textarea></section>`}
+function renderSummary(){const p=ui.p;if(!S.emps.length){$('#summary').innerHTML='<p class="note-s">No employees.</p>';return}
+ $('#summary').innerHTML=`<table class="stack"><thead><tr><th>Employee</th><th>Job title</th><th class="r">KPIs /70</th><th class="r">Competencies /30</th><th class="r">Total</th><th>Rating</th><th class="r">Complete</th><th class="r">YTD avg</th></tr></thead><tbody>${S.emps.map(e=>{const s=score(e,p);return`<tr><td>${esc(e.name)}</td><td class="en">${esc(T[e.title].n)}</td><td class="r num">${f1(s.kp)}</td><td class="r num">${f1(s.cp)}</td><td class="r num"><b>${f1(s.tot)}</b></td><td>${s.done?band(s.tot):'—'}</td><td class="r num">${Math.round(s.done*100)}%</td><td class="r num">${(y=>y?f1(y.tot):'—')(ytd(e,p))}</td></tr>`}).join('')}</tbody></table>`}
+function render(){renderList();renderMain();renderSummary();status();if(view==='tasks')renderTasks()}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=ymd(new Date());
+const shiftDay=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const nice=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const STS=[['todo','To do'],['doing','In progress'],['done','Done'],['blocked','Blocked']];
+const hv=()=>location.hash==='#tasks'?'tasks':location.hash==='#appraisal'?'appraisal':'att';
+let view=hv();
+if(!/^\d{4}-\d\d-\d\d$/.test(ui.day||''))ui.day=TODAY;ui.tf=ui.tf||'all';
+const teamName=()=>S.team||'Mechanical Design Team';
+function setView(v){view=v;$('#pgA').hidden=v!=='appraisal';$('#pgT').hidden=v!=='tasks';$('#pgR').hidden=v!=='att';$('#apCtl').hidden=v!=='appraisal';$('#tkCtl').hidden=v==='appraisal';
+ $('#tabA').className=v==='appraisal'?'on':'';$('#tabT').className=v==='tasks'?'on':'';$('#tabR').className=v==='att'?'on':'';
+ $('#h1').textContent=v==='tasks'?('Daily Tasks — '+teamName()):v==='att'?('Attendance — '+teamName()):(teamName()+' Appraisal');
+ $('#sub').textContent=v==='tasks'?'Plan and follow up each person\'s work day by day':v==='att'?'Green = present, red = absent — one tap per person per work day':'Monthly appraisal · Performance = KPIs 70% + Competencies (KBIs) 30% — per the department BSC pack';
+ if(v==='tasks')renderTasks();else if(v==='att')renderAtt();else{renderList();renderMain();renderSummary()}}
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const dow=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const isWD=s=>S.wd.includes(dow(s));
+const RS=[['annual','Annual leave'],['casual','Casual leave'],['sick','Sick leave'],['unexcused','Unexcused']];
+const att=(d,id)=>(S.att[d]||{})[id]||null;
+function setAtt(d,id,v){S.att[d]=S.att[d]||{};if(v)S.att[d][id]=v;else delete S.att[d][id];if(!Object.keys(S.att[d]).length)delete S.att[d]}
+const LOC=[['factory','Factory'],['home','Home']];
+const locL=a=>a&&a.s==='p'?(a.w==='home'?'Home':'Factory'):'';
+const cyc=a=>!a?{s:'p',w:'factory'}:a.s==='p'?{s:'a',r:'annual'}:null;
+function lampH(a,big){const c=!a?'off':a.s==='p'?'on'+(a.w==='home'?' home':''):'ab';return`<span class="lamp ${c}${big?' big':''}" aria-hidden="true">${a&&a.s==='p'&&a.w==='home'?'<i>H</i>':''}</span>`}
+function monStats(e,ym){const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate();let p=0,a=0,wd=0,hm=0,fc=0;const ab={};
+ for(let i=1;i<=n;i++){const d=ym+'-'+String(i).padStart(2,'0'),w=isWD(d),x=att(d,e.id);if(w)wd++;if(x?.s==='p'){p++;if(x.w==='home')hm++;else fc++}if(x?.s==='a'){a++;ab[x.r||'']=(ab[x.r||'']||0)+1}}
+ return{p,a,wd,hm,fc,pct:p+a?p/(p+a)*100:null,ab}}
+function renderAtt(){const d=ui.day;$('#tday').value=d;const w=isWD(d),E=S.emps;
+ const pc=E.filter(e=>att(d,e.id)?.s==='p').length,ac=E.filter(e=>att(d,e.id)?.s==='a').length;
+ $('#atStats').innerHTML=`<div><b class="num">${esc(nice(d))}</b><span>${w?'Work day':'Weekend / day off'}${d===TODAY?' · Today':''}</span></div><div><b class="num" style="color:var(--grn)">${pc}</b><span>Present</span></div><div><b class="num">${E.filter(e=>att(d,e.id)?.s==='p'&&att(d,e.id).w!=='home').length}</b><span>At factory</span></div><div><b class="num">${E.filter(e=>att(d,e.id)?.w==='home'&&att(d,e.id).s==='p').length}</b><span>From home</span></div><div><b class="num" style="color:var(--bad)">${ac}</b><span>Absent</span></div><div><b class="num">${E.length-pc-ac}</b><span>Not marked</span></div>`;
+ $('#atGrid').innerHTML=E.length?E.map(e=>{const a=att(d,e.id);return`<div class="lt${a?' '+(a.s==='p'?'is-p':'is-a'):''}" data-e="${esc(e.id)}"><button class="lbtn" data-cy aria-label="${esc(e.name)}: ${!a?'not marked':a.s==='p'?'present, '+locL(a):'absent'} — tap to change">${lampH(a,1)}<span class="ln"><b>${esc(e.name)}</b><small class="en">${esc(T[e.title].n)}</small><small>${!a?'Not marked':a.s==='p'?'Present · '+locL(a):'Absent'}</small></span></button><button type="button" class="edb" data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.name)}">Edit</button>${a?.s==='p'?`<div class="seg locs" role="group" aria-label="Work location">${LOC.map(([k,l])=>`<button type="button" data-loc="${k}" class="${(a.w||'factory')===k?'on':''}" aria-pressed="${(a.w||'factory')===k}">${l}</button>`).join('')}</div>`:''}${a?.s==='a'?`<div class="abx"><select data-r aria-label="Reason">${RS.map(([k,l])=>`<option value="${k}"${a.r===k?' selected':''}>${l}</option>`).join('')}</select><input data-an value="${esc(a.n||'')}" placeholder="Note (optional)" aria-label="Note"></div>`:''}</div>`}).join(''):'<div class="empty" style="grid-column:1/-1">Add employees on the Monthly appraisal page first.</div>';
+ $('#wdays').innerHTML=DN.map((n,i)=>`<button type="button" class="chipb${S.wd.includes(i)?' on':''}" data-wd="${i}" aria-pressed="${S.wd.includes(i)}">${n}</button>`).join('');
+ const ym=d.slice(0,7),[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate(),days=Array.from({length:n},(_,i)=>ym+'-'+String(i+1).padStart(2,'0'));
+ $('#atMonth').innerHTML=`<table class="mt"><thead><tr><th>${esc(MN[m-1]+' '+y)}</th>${days.map(x=>`<th class="${isWD(x)?'':'we'}${x===d?' cur':''}"><span>${DN[dow(x)][0]}</span>${+x.slice(8)}</th>`).join('')}<th class="r">Present</th><th class="r">Factory</th><th class="r">Home</th><th class="r">Absent</th><th class="r">Att. %</th></tr></thead><tbody>${E.map(e=>{const st=monStats(e,ym);return`<tr data-e="${esc(e.id)}"><td>${esc(e.name)}</td>${days.map(x=>`<td class="${isWD(x)?'':'we'}${x===d?' cur':''}"><button class="mc" data-cd="${x}" aria-label="${esc(e.name)} ${x}">${lampH(att(x,e.id))}</button></td>`).join('')}<td class="r num">${st.p}</td><td class="r num">${st.fc}</td><td class="r num">${st.hm}</td><td class="r num">${st.a}</td><td class="r num">${st.pct==null?'—':Math.round(st.pct)+'%'}</td></tr>`}).join('')}</tbody></table>`}
+
+function tBadge(t){if(isDone(t)){const d=dayDiff(t.doneOn||t.due,t.due);return d<=0?'<span class="bd ok">Met deadline</span>':`<span class="bd late">Missed deadline by ${d}d</span>`}
+ const d=dayDiff(TODAY,t.due);return d>0?`<span class="bd od">Overdue ${d}d</span>`:d===0?'<span class="bd late">Deadline today</span>':`<span class="bd">Deadline ${esc(nice(t.due))} · ${-d}d left</span>`}
+function kOpts(e,sel){const t=T[e.title],m=MET[e.title]||[];return t.k.map((k,i)=>m[i]&&m[i]!=='err'?`<option value="${i}"${sel===i?' selected':''}>${esc(kName(e.title,i))}</option>`:'').join('')+`<option value="-1"${sel===-1?' selected':''}>Not linked to a KPI</option>`}
+function taskRow(t,old){const st=STS.map(([k,l])=>`<option value="${k}"${t.status===k?' selected':''}>${l}</option>`).join('');const e0=S.emps.find(x=>x.id===t.emp),e=e0&&em(e0,monOf(t.due)),kn=e&&t.kpi>=0?T[e.title].k[t.kpi]:null;
+ return`<div class="tk${t.status==='done'?' done':''}" data-t="${esc(t.id)}"><select class="st st-${esc(t.status)}" data-ts aria-label="Status">${st}</select><div><div class="tt">${esc(t.title)}</div><div class="tg">${t.project?`<span>${esc(t.project)}</span>`:''}<span class="pr-${esc(t.pri)}">${esc(t.pri)} priority</span>${old?`<span>from ${esc(nice(t.date))}</span>`:''}</div><div class="tg">${tBadge(t)}${kn?`<span class="en">KPI: ${esc(kName(e.title,t.kpi))}</span>`:''}</div></div><span>${old?`<button class="x" data-mv title="Move to this day">Move here</button>`:''}<button class="x" data-del aria-label="Delete task">✕</button></span><input class="nt" data-nt value="${esc(t.note||'')}" placeholder="Update / comment">${isDone(t)?`<div class="dn"><label>Deadline <input type="date" data-due value="${esc(t.due)}"></label><label>Done on <input type="date" data-don value="${esc(t.doneOn||'')}"></label><label>Quality <select data-q><option value="">Not assessed</option><option value="ok"${t.q==='ok'?' selected':''}>First time right</option><option value="err"${t.q==='err'?' selected':''}>Errors / rework</option></select></label></div>`:`<div class="dn"><label>Deadline <input type="date" data-due value="${esc(t.due)}"></label><label>KPI <select data-kp>${e?kOpts(e,t.kpi):''}</select></label></div>`}</div>`}
+const PRA={High:'عالية',Normal:'عادية',Low:'منخفضة'};
+function mailMsg(e){const open=S.tasks.filter(t=>t.emp===e.id&&t.status!=='done').sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
+ let b=`مهام ${e.name} — ${nice(TODAY)}\n`;
+ if(!open.length)b+='\nلا توجد مهام مفتوحة حالياً.';
+ else open.forEach((t,i)=>{b+=`\n${i+1}) ${t.notified?'':'🆕 '}${t.title} — تسليم ${nice(t.due)} (أولوية ${PRA[t.pri]||t.pri})${t.project?' · '+t.project:''}`});
+ b+='\n\nبرجاء تحديث حالة المهام أول بأول. شكراً.';return b}
+function openMail(id){const e=S.emps.find(x=>x.id===id);if(!e)return;const subj='مهام '+e.name+' — '+nice(TODAY);
+ $('#ovh').textContent='Email tasks file — '+e.name;
+ $('#ovc').innerHTML=`<div class="mailf"><p class="note-s" style="margin:0">Send ${esc(e.name)} their tasks file: 1) Download it, 2) open your email, 3) attach “Tasks - ${esc(e.name)}.html”, then send.${e.email?'':' Add their email in Edit to fill “To”.'}</p><label class="fl">To<input id="mTo" type="email" value="${esc(e.email||'')}" placeholder="employee@email.com"></label><label class="fl">Subject<input id="mSu" value="${esc(subj)}"></label><label class="fl">Message<textarea id="mBo" rows="6"></textarea></label><div class="bar"><button class="pri" id="mFile">⬇ Download tasks file</button><button id="mOpen">Open in email app</button><button id="mGmail">Open in Gmail</button><button id="mCopy">Copy message</button><button class="ghost" id="mX">Close</button></div><p class="note-s" id="mMsg" style="margin:8px 0 0">Download the file, then attach it in your email before sending.</p></div>`;
+ $('#mBo').value='مرحباً '+e.name+'،\nمرفق ملف مهامك. افتح الملف، حدّث حالة كل مهمة أول بأول، ثم اضغط Export my tasks وأرسل لي الملف الناتج.\nشكراً.'+(S.mgr?'\n'+S.mgr:'');
+ const nav=u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+ const enc=encodeURIComponent;
+ const markSent=()=>{let n=0;S.tasks.forEach(t=>{if(t.emp===e.id&&!t.notified){t.notified=true;n++}});if(n){touch();const y=scrollY;renderTasks();scrollTo(0,y)}};
+ $('#mFile').onclick=()=>{genMember(e.id);$('#mMsg').textContent='File downloaded — now attach it in your email.'};
+ $('#mOpen').onclick=()=>{nav(`mailto:${$('#mTo').value.trim()}?subject=${enc($('#mSu').value)}&body=${enc($('#mBo').value)}`);markSent()};
+ $('#mGmail').onclick=()=>{nav(`https://mail.google.com/mail/?view=cm&fs=1&to=${enc($('#mTo').value.trim())}&su=${enc($('#mSu').value)}&body=${enc($('#mBo').value)}`);markSent()};
+ $('#mCopy').onclick=async()=>{const txt=$('#mSu').value+'\n\n'+$('#mBo').value;try{await navigator.clipboard.writeText(txt);$('#mMsg').textContent='Copied ✓';}catch(x){$('#mBo').focus();$('#mBo').select();$('#mMsg').textContent='Press Ctrl/Cmd+C to copy.'}markSent()};
+ $('#mX').onclick=closeEdit;$('#ov').hidden=false;setTimeout(()=>$('#mTo').focus(),0)}
+function renderTasks(){const d=ui.day;$('#tday').value=d;
+ $('#tkF').innerHTML='<option value="all">Everyone</option>'+S.emps.map(e=>`<option value="${esc(e.id)}"${ui.tf===e.id?' selected':''}>${esc(e.name)}</option>`).join('');
+ if(ui.tf!=='all'&&!S.emps.find(e=>e.id===ui.tf))ui.tf='all';$('#tkF').value=ui.tf;
+ const day=S.tasks.filter(t=>t.date===d),c=k=>day.filter(t=>t.status===k).length,old=S.tasks.filter(t=>t.date<d&&t.status!=='done');
+ $('#tkStats').innerHTML=`<div><b class="num">${esc(nice(d))}</b><span>${d===TODAY?'Today':d<TODAY?'Past day':'Upcoming'}</span></div><div><b class="num">${day.length}</b><span>Tasks</span></div><div><b class="num">${c('done')}</b><span>Done</span></div><div><b class="num">${c('doing')}</b><span>In progress</span></div><div><b class="num" style="color:var(--bad)">${c('blocked')}</b><span>Blocked</span></div><div><b class="num" style="color:var(--mid)">${old.length}</b><span>Open from earlier</span></div>`;
+ const emps=S.emps.filter(e=>ui.tf==='all'||e.id===ui.tf);
+ if(!emps.length){$('#tkGrid').innerHTML='<div class="empty" style="grid-column:1/-1">Add employees on the Monthly appraisal page first — they appear here automatically.</div>';return}
+ $('#tkGrid').innerHTML=emps.map(e=>{const mine=day.filter(t=>t.emp===e.id),done=mine.filter(t=>t.status==='done').length,o=old.filter(t=>t.emp===e.id).sort((a,b)=>a.date<b.date?-1:1);
+  const nc=S.tasks.filter(t=>t.emp===e.id&&!t.notified).length;
+  return`<section class="pc" data-e="${esc(e.id)}"><h3><span class="lh">${lampH(att(d,e.id))}${esc(e.name)}${att(d,e.id)?.s==='p'?` <small class="pres">${locL(att(d,e.id))}</small>`:''}${att(d,e.id)?.s==='a'?` <small class="abs">Absent · ${esc((RS.find(r=>r[0]===att(d,e.id).r)||['','Absent'])[1])}</small>`:''}</span><span class="num">${done}/${mine.length} done <button type="button" class="edb in ml${nc?' has-new':''}" data-mail="${esc(e.id)}" aria-label="Email tasks to ${esc(e.name)}">Email${nc?` • ${nc} new`:''}</button><button type="button" class="edb in" data-gen="${esc(e.id)}" aria-label="Task file for ${esc(e.name)}">Task file</button><button type="button" class="edb in" data-edit="${esc(e.id)}" aria-label="Edit ${esc(e.name)}">Edit</button></span></h3><div class="meta en">${esc(T[e.title].n)}</div><div class="meter" style="margin:8px 0 6px"><i style="width:${mine.length?done/mine.length*100:0}%"></i></div>
+  ${mine.map(t=>taskRow(t,false)).join('')||'<p class="note-s" style="margin:6px 0 10px">No tasks for this day yet.</p>'}
+  ${o.length?`<div class="old"><h4>Open from earlier days (${o.length})</h4>${o.map(t=>taskRow(t,true)).join('')}</div>`:''}
+  <form class="tkadd" data-add><input name="t" placeholder="New task for ${esc(nice(d))}" required aria-label="Task"><button class="pri" type="submit">Add</button><div class="r2"><input name="p" placeholder="Project / order (optional)" aria-label="Project"><select name="r" aria-label="Priority"><option>Normal</option><option>High</option><option>Low</option></select></div><label class="fl" style="grid-column:1/3">Counts toward KPI<select name="k">${kOpts(e,defK(e.title))}</select></label><div class="dl" style="grid-column:1/3"><label class="fl">Deadline<input type="date" name="d" value="${esc(d)}" required></label><span class="pre">${[[0,'Same day'],[1,'+1 day'],[2,'+2 days'],[7,'+1 week']].map(([n,l])=>`<button type="button" class="chipb" data-pre="${n}">${l}</button>`).join('')}</span></div></form></section>`}).join('')}
+
+const chipsH=s=>`<span class="chip">${s.done?band(s.tot):'Not started'}</span><span class="chip" style="background:var(--soft);color:var(--mut)">${Math.round(s.done*100)}% complete</span>`;
+const splitH=s=>`<div><span>KPIs</span><b class="num">${f1(s.kp)} / 70</b></div><div><span>Competencies</span><b class="num">${f1(s.cp)} / 30</b></div><div><span>KPIs entered</span><b class="num">${s.kn} / ${s.kt}</b></div>`;
+function refreshScores(){renderList();renderSummary();
+ const e=S.emps.find(x=>x.id===ui.sel);if(!e)return;const s=score(e,ui.p);
+ const d=$('.dial');if(d)d.innerHTML=dial(s.tot)+`<div class="split">${splitH(s)}</div>`;const tr=$('#trs');if(tr)tr.innerHTML=trendSec(e);const ch=$('#chips');if(ch)ch.innerHTML=chipsH(s)}
+const syncPick=()=>{$('#pm').value=ui.p.slice(0,3);$('#py').value=yearOf(ui.p)};
+$('#pm').innerHTML=MN.map((m,i)=>`<option value="${m}">${new Date(2000,i,1).toLocaleString('en',{month:'long'})}</option>`).join('');
+$('#py').innerHTML=YEARS.map(y=>`<option>${y}</option>`).join('');syncPick();
+$('#ft').innerHTML=Object.entries(T).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
+const rDay=()=>view==='att'?renderAtt():renderTasks();
+const go=n=>{ui.day=shiftDay(ui.day,n);saveUI();rDay()};
+$('#dPrev').addEventListener('click',()=>go(-1));$('#dNext').addEventListener('click',()=>go(1));
+$('#dToday').addEventListener('click',()=>{ui.day=TODAY;saveUI();rDay()});
+$('#tday').addEventListener('change',e=>{if(e.target.value){ui.day=e.target.value;saveUI();rDay()}});
+const keepY=f=>{const y=scrollY;f();scrollTo(0,y)};
+$('#pgR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const er=b.closest('[data-e]');
+ if(b.id==='atAll'){S.emps.forEach(x=>{if(!att(ui.day,x.id))setAtt(ui.day,x.id,{s:'p',w:'factory'})});touch();keepY(renderAtt);return}
+ if(b.id==='atClr'){delete S.att[ui.day];touch();keepY(renderAtt);return}
+ if(b.dataset.wd!==undefined){const i=+b.dataset.wd;S.wd=S.wd.includes(i)?S.wd.filter(x=>x!==i):[...S.wd,i].sort();touch();keepY(renderAtt);return}
+ if(!er)return;const id=er.dataset.e;
+ if(b.dataset.loc){const a=att(ui.day,id);if(a){a.w=b.dataset.loc;touch();keepY(renderAtt)}return}
+ if(b.dataset.cy!==undefined){setAtt(ui.day,id,cyc(att(ui.day,id)));touch();keepY(renderAtt);return}
+ if(b.dataset.cd){setAtt(b.dataset.cd,id,cyc(att(b.dataset.cd,id)));touch();keepY(renderAtt)}});
+$('#pgR').addEventListener('change',e=>{const el=e.target,er=el.closest('[data-e]');if(!er||el.dataset.r===undefined)return;const a=att(ui.day,er.dataset.e);if(a){a.r=el.value;touch();keepY(renderAtt)}});
+$('#pgR').addEventListener('input',e=>{const el=e.target,er=el.closest('[data-e]');if(!er||el.dataset.an===undefined)return;const a=att(ui.day,er.dataset.e);if(a){a.n=el.value;touch()}});
+
+$('#tkF').addEventListener('change',e=>{ui.tf=e.target.value;saveUI();renderTasks()});
+addEventListener('hashchange',()=>setView(hv()));
+const G=$('#tkGrid'),tOf=el=>S.tasks.find(t=>t.id===el.closest('[data-t]')?.dataset.t);
+G.addEventListener('submit',e=>{e.preventDefault();const f=e.target,emp=f.closest('[data-e]').dataset.e;
+ const t=f.t.value.trim();if(!t)return;
+ S.tasks.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),emp,date:ui.day,due:f.d.value||ui.day,kpi:+f.k.value,q:'',title:t,project:f.p.value.trim(),pri:f.r.value,status:'todo',note:'',created:new Date().toISOString()});touch();renderTasks();
+ const nf=G.querySelector(`[data-e="${CSS.escape(emp)}"] [data-add] input[name=t]`);if(nf)nf.focus()});
+G.addEventListener('change',e=>{const t=tOf(e.target),el=e.target,ds=el.dataset;if(!t)return;const y=scrollY;
+ if(ds.ts!==undefined){t.status=el.value;if(isDone(t)){if(!t.doneOn)t.doneOn=TODAY}else{delete t.doneOn;t.q=''}}
+ else if(ds.don!==undefined){if(el.value)t.doneOn=el.value}
+ else if(ds.q!==undefined)t.q=el.value;
+ else if(ds.due!==undefined){if(el.value)t.due=el.value}
+ else if(ds.kp!==undefined)t.kpi=+el.value;
+ else return;touch();renderTasks();scrollTo(0,y)});
+G.addEventListener('input',e=>{const t=tOf(e.target);if(t&&e.target.dataset.nt!==undefined){t.note=e.target.value;touch()}});
+G.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pre!==undefined){const f=b.closest('form');f.d.value=shiftDay(ui.day,+b.dataset.pre);f.querySelectorAll('.chipb').forEach(x=>x.classList.toggle('on',x===b));return}
+ const t=tOf(b);if(!t)return;
+ if(b.dataset.del!==undefined){if(b.dataset.sure){S.tasks=S.tasks.filter(x=>x!==t);touch();renderTasks()}else{b.dataset.sure=1;b.textContent='Delete?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕'}},3000)}}
+ else if(b.dataset.mv!==undefined){t.date=ui.day;touch();renderTasks()}});
+const pick=()=>{ui.p=$('#pm').value+' '+$('#py').value;saveUI();render()};$('#pm').addEventListener('change',pick);$('#py').addEventListener('change',pick);
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.emp');if(!b)return;ui.sel=b.dataset.id;saveUI();render()});
+$('#addf').addEventListener('submit',e=>{e.preventDefault();const n=$('#fn').value.trim();if(!n)return;
+ const id='e'+Date.now().toString(36);S.emps.push({id,name:n,code:$('#fc').value.trim(),title:$('#ft').value,evals:{}});ui.sel=id;saveUI();$('#fn').value='';$('#fc').value='';touch();render()});
+const M=$('#main');
+M.addEventListener('input',e=>{const t=e.target,emp=S.emps.find(x=>x.id===ui.sel);if(!emp)return;const x=ev(emp,ui.p);
+ if(t.dataset.k!==undefined){const i=t.dataset.k;x.k[i]=x.k[i]||{};x.k[i].a=t.value===''?'':(t.tagName==='SELECT'?t.value:+t.value);touch();
+  const k=T[em(emp,ui.p).title].k[i],a=ach(k,x.k[i].a),row=t.closest('tr'),c=row.querySelectorAll('td');c[4].className='r num pct '+(a===null?'':cls(a));c[4].textContent=a===null?'—':Math.round(a*100)+'%';c[5].textContent=a===null?'—':f1(k[3]*a);refreshScores()}
+ else if(t.dataset.n!==undefined){const i=t.dataset.n;x.k[i]=x.k[i]||{};x.k[i].n=t.value;touch()}
+ else if(t.id==='cm'){x.cm=t.value;touch()}});
+M.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const emp=S.emps.find(x=>x.id===ui.sel);if(!emp)return;
+ if(b.dataset.ov!==undefined||b.dataset.au!==undefined){const x=ev(emp,ui.p),i=b.dataset.ov??b.dataset.au;x.k[i]=x.k[i]||{};x.k[i].m=b.dataset.ov!==undefined;touch();const y=scrollY;renderMain();renderList();renderSummary();scrollTo(0,y);return}
+ if(b.dataset.m){ui.p=b.dataset.m;saveUI();syncPick();render();return}
+ if(b.dataset.c!==undefined){const x=ev(emp,ui.p),i=b.dataset.c,v=+b.dataset.v;
+  if(b.dataset.j!==undefined){const arr=x.c[i]=Array.isArray(x.c[i])?x.c[i]:[0,0,0,0,0];arr[+b.dataset.j]=arr[+b.dataset.j]===v?0:v}else x.c[i]=x.c[i]===v?0:v;
+  touch();const y=scrollY;renderMain();renderList();renderSummary();scrollTo(0,y);return}
+ if(b.id==='del'){$('#ctl').innerHTML=`<span class="confirm">Delete “${esc(emp.name)}” with all their appraisals and tasks? <button class="danger" id="delY">Confirm delete</button><button class="ghost" id="delN">Cancel</button></span>`;return}
+ if(b.id==='delY'){S.emps=S.emps.filter(x=>x!==emp);S.tasks=S.tasks.filter(t=>t.emp!==emp.id);Object.keys(S.att).forEach(d=>setAtt(d,emp.id,null));ui.sel=S.emps[0]?.id||null;saveUI();touch();render();return}
+ if(b.id==='delN'){renderMain();return}
+ if(b.id==='ren'){openEdit(emp.id);return}
+});
+let editId=null;
+function openEdit(id){const emp=S.emps.find(x=>x.id===id);if(!emp)return;editId=id;$('#ovh').textContent='Edit employee';
+ $('#ovc').innerHTML=`<form class="edf" id="edf"><label class="fl">Name<input id="rn" value="${esc(emp.name)}" required></label><label class="fl">Employee ID<input id="rc" value="${esc(emp.code||'')}"></label><label class="fl">Job title<select id="rt">${Object.entries(T).map(([k,v])=>`<option value="${k}"${emp.title===k?' selected':''}>${esc(v.n)}</option>`).join('')}</select></label><label class="fl">Phone<input id="rp" type="tel" value="${esc(emp.phone||'')}"></label><label class="fl">Email<input id="re" type="email" value="${esc(emp.email||'')}"></label><label class="fl">Hire date<input id="rh" type="date" value="${esc(emp.hire||'')}"></label><p class="note-s" id="rtn" hidden style="grid-column:1/-1;margin:0">Months already scored or with tasks keep the old role's KPIs; new months use the new role.</p><div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" type="submit">Save details</button><button type="button" class="ghost" id="renN">Cancel</button></div></form>`;
+ $('#rt').addEventListener('change',()=>{$('#rtn').hidden=$('#rt').value===emp.title});$('#renN').addEventListener('click',closeEdit);$('#ov').hidden=false;$('#rn').focus()}
+function closeEdit(){$('#ov').hidden=true;$('#ovc').innerHTML='';editId=null}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeEdit()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeEdit()});
+document.addEventListener('click',e=>{const ml=e.target.closest('[data-mail]');if(ml){e.preventDefault();e.stopPropagation();openMail(ml.dataset.mail);return}const g=e.target.closest('[data-gen]');if(g){e.preventDefault();e.stopPropagation();genMember(g.dataset.gen);return}const b=e.target.closest('[data-edit]');if(b){e.preventDefault();e.stopPropagation();openEdit(b.dataset.edit)}},true);
+$('#ov').addEventListener('submit',e=>{if(e.target.id!=='edf')return;e.preventDefault();const emp=S.emps.find(x=>x.id===editId);if(!emp)return;
+ const n=$('#rn').value.trim();if(n)emp.name=n;emp.code=$('#rc').value.trim();emp.phone=$('#rp').value.trim();emp.email=$('#re').value.trim();emp.hire=$('#rh').value;
+ const nt=$('#rt').value;if(nt!==emp.title){const old=emp.title,ms=new Set(S.tasks.filter(t=>t.emp===emp.id).map(t=>monOf(t.due)));
+  Object.entries(emp.evals).forEach(([p,x])=>{const has=Object.keys(x.k||{}).length||Object.keys(x.c||{}).length||(x.cm||'').trim();if(has)ms.add(p)});
+  ms.forEach(p=>{const x=ev(emp,p);if(!x.t)x.t=old});emp.title=nt;Object.values(emp.evals).forEach(x=>{if(x.t===nt)delete x.t})}
+ touch();closeEdit();render();if(view==='att')renderAtt();else if(view==='tasks')renderTasks()});
+M.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.dataset.k!==undefined)t.dispatchEvent(new Event('input',{bubbles:true}))});
+$('#copy').addEventListener('click',async()=>{const rows=[['Employee','Code','Title','Period','KPIs /70','Competencies /30','Total /100','Rating','Completion %','YTD avg /100']].concat(S.emps.map(e=>{const s=score(e,ui.p);const y=ytd(e,ui.p);return[e.name,e.code||'',T[e.title].n,ui.p,f1(s.kp),f1(s.cp),f1(s.tot),s.done?band(s.tot):'',Math.round(s.done*100),y?f1(y.tot):'']}));
+ try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));$('#copy').textContent='Copied ✓'}catch(err){$('#copy').textContent='Copy not available here'}setTimeout(()=>$('#copy').textContent='Copy table',2000)});
+async function save(){if(!dirty)return;if(!art){dirty=false;status();return}
+ const json=JSON.stringify(S).replace(/</g,'\\u003c');
+ const html=SHELL.replace(/(<script type="application\/json" id="state">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+ $('#status').textContent='Saving…';
+ try{await art.publish(html);try{localStorage.removeItem(LK)}catch(e){}dirty=false;status()}
+ catch(err){const c=err&&(err.code||err.message||'');$('#status').textContent=/conflict/.test(c)?'A newer version was saved elsewhere':/not_(granted|writer)/.test(c)?'View only — no permission to save':'Save failed, try again'}}
+$('#save').addEventListener('click',save);
+render();
+function renderMgr(){const m=$('#mgr');if(!m)return;m.innerHTML=S.mgr?`Prepared by <b>${esc(S.mgr)}</b>`:`<button class="lnk" id="mgrEdit">+ Add your name</button>`}
+$('#mgr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mgrEdit'){$('#mgr').innerHTML=`<span class="bar"><input id="mgrIn" placeholder="Your name" value="${esc(S.mgr||'')}"><button class="pri" id="mgrSave">Save</button></span>`;$('#mgrIn').focus()}else if(b.id==='mgrSave'){S.mgr=$('#mgrIn').value.trim();touch();renderMgr()}});
+renderMgr();
+$('#h1Edit').addEventListener('click',()=>{const te=$('#teamEdit');te.hidden=false;te.innerHTML=`<span class="bar"><input id="teamIn" value="${esc(teamName())}" style="min-height:38px;min-width:220px"><button class="pri" id="teamSave">Save</button><button class="lnk" id="teamCancel">cancel</button></span>`;$('#teamIn').focus();$('#teamSave').onclick=()=>{const v=$('#teamIn').value.trim();if(v){S.team=v;touch();setView(view)}te.hidden=true};$('#teamCancel').onclick=()=>{te.hidden=true}});
+let dl=null,xlsxP=null;
+const loadX=()=>xlsxP||(xlsxP=new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>{xlsxP=null;rej(new Error('load'))};document.head.appendChild(sc)}));
+const pIdx=p=>PERIODS.indexOf(p);
+const r1=n=>Math.round(n*100)/100;
+function buildBook(X){
+ const wb=X.utils.book_new(),used=[];
+ S.emps.forEach(e=>Object.keys(e.evals||{}).forEach(p=>{const x=e.evals[p],s=score(e,p);if(PERIODS.includes(p)&&(s.done>0||(x.cm||'').trim()))used.push([e,p])}));
+ used.sort((a,b)=>pIdx(a[1])-pIdx(b[1])||S.emps.indexOf(a[0])-S.emps.indexOf(b[0]));used.forEach((u,j)=>used[j]=[em(u[0],u[1]),u[1]]);
+ const add=(name,rows,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(c=>({wch:c}));if(rows.length>1)ws['!autofilter']={ref:X.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:rows[0].length-1}})};X.utils.book_append_sheet(wb,ws,name)};
+ add('Team',[['Employee','ID','Job title','Phone','Email','Hire date'],...S.emps.map(e=>[e.name,e.code||'',T[e.title].n,e.phone||'',e.email||'',e.hire||''])],[24,10,34,16,28,12]);
+ const sum=[['Employee','ID','Job title','Month','Year','KPIs /70','Competencies /30','Total /100','Rating','Completion %']];
+ used.forEach(([e,p])=>{const s=score(e,p);sum.push([e.name,e.code||'',T[e.title].n,p.slice(0,3),+yearOf(p),r1(s.kp),r1(s.cp),r1(s.tot),s.done?band(s.tot):'',Math.round(s.done*100)])});
+ add('Summary',sum,[26,10,32,7,7,10,15,11,22,12]);
+ const yrs=[...new Set(used.map(u=>yearOf(u[1])))].sort();
+ yrs.forEach(y=>{const ms=monthsOf(y),rows=[['Employee','ID','Job title',...MN,'YTD avg','Months scored']];
+  S.emps.forEach(e=>{const v=ms.map(m=>{const s=score(e,m);return s.done?r1(s.tot):''}),a=ytd(e,y+'');rows.push([e.name,e.code||'',T[e.title].n,...v,a?r1(a.tot):'',a?a.n:0])});
+  add('Totals '+y,rows,[26,10,32,...MN.map(()=>7),9,14])});
+ const kr=[['Employee','ID','Job title','Month','Year','KPI','Department KPI','Role KPI','Target','Weight %','Source','Actual','Achievement %','Points','Task basis','Note']];
+ used.forEach(([e,p])=>{const x=e.evals[p];T[e.title].k.forEach((k,i)=>{const v=x.k[i]||{},mt=MET[e.title][i],auto=mt&&!v.m,tv=mt?tkm(e,p,i):null,av=actv(e,p,i),a=ach(k,av),act=k[4]==='bud'?(av==='in'?'Within budget':av==='out'?'Over budget':''):(av===''||av==null?'':r1(+av));
+  kr.push([e.name,e.code||'',T[e.title].n,p.slice(0,3),+yearOf(p),kName(e.title,i),k[1],k[0],kTgt(e.title,i),k[3],auto?'Tasks':'Manual',act,a===null?'':Math.round(a*100),a===null?'':r1(k[3]*a),auto&&tv?tv.txt:'',v.n||''])})});
+ add('KPIs',kr,[22,9,30,7,7,28,40,50,12,9,9,14,14,8,30,30]);
+ const cr=[['Employee','ID','Job title','Month','Year','Type','Competency','Level','Weight %','Point #','Measurable point','Score (1-3)','Competency avg /3','Competency points']];
+ used.forEach(([e,p])=>{const x=e.evals[p];T[e.title].c.forEach((c,i)=>{const v=x.c[i],cv=cval(c,v),pts=cv?r1(c[3]*cv.s/3):'',avg=cv?r1(cv.s):'';
+  if(c[4])c[4].forEach((t,j)=>cr.push([e.name,e.code||'',T[e.title].n,p.slice(0,3),+yearOf(p),c[0],c[1],'',c[3],j+1,t,(v||[])[j]||'',j===0?avg:'',j===0?pts:'']));
+  else cr.push([e.name,e.code||'',T[e.title].n,p.slice(0,3),+yearOf(p),c[0],c[1],c[2],c[3],'','Rating at the required level',v||'',avg,pts])})});
+ add('Competencies',cr,[22,9,30,7,7,11,40,7,9,8,60,11,16,16]);
+ const cm=[['Employee','ID','Job title','Month','Year','Manager comments']];
+ used.forEach(([e,p])=>{const t=(e.evals[p].cm||'').trim();if(t)cm.push([e.name,e.code||'',T[e.title].n,p.slice(0,3),+yearOf(p),t])});
+ add('Comments',cm,[22,9,30,7,7,80]);
+ const tr=[['Date','Employee','ID','Job title','Task','Project / order','Linked KPI','Priority','Status','Deadline','Completed on','Timeliness','Quality','Update / comment']],en=id=>S.emps.find(e=>e.id===id);
+ [...S.tasks].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(t=>{const e=en(t.emp);if(!e)return;const tm=isDone(t)?(onTime(t)?'Met deadline':'Missed by '+dayDiff(t.doneOn,t.due)+'d'):(t.due<TODAY?'Overdue '+dayDiff(TODAY,t.due)+'d':'Open');tr.push([t.date,e.name,e.code||'',T[e.title].n,t.title,t.project||'',t.kpi>=0?kName(ttl(e,monOf(t.due)),t.kpi):'',t.pri,(STS.find(x=>x[0]===t.status)||['',''])[1],t.due,isDone(t)?(t.doneOn||''):'',tm,t.q==='ok'?'First time right':t.q==='err'?'Errors / rework':'',t.note||''])});
+ if(tr.length>1)add('Daily tasks',tr,[11,22,9,30,50,20,34,9,12,11,12,12,16,40]);
+ const ar=[['Date','Day','Work day','Employee','ID','Job title','Status','Work location','Absence reason','Note']];
+ Object.keys(S.att).sort().forEach(d=>S.emps.forEach(e=>{const a=att(d,e.id);if(a)ar.push([d,DN[dow(d)],isWD(d)?'Yes':'No',e.name,e.code||'',T[e.title].n,a.s==='p'?'Present':'Absent',locL(a),a.s==='a'?(RS.find(r=>r[0]===a.r)||['',''])[1]:'',a.n||''])}));
+ if(ar.length>1){add('Attendance',ar,[11,6,9,22,9,30,9,13,16,30]);
+  const ms=[...new Set(Object.keys(S.att).map(d=>d.slice(0,7)))].sort(),as=[['Month','Employee','ID','Job title','Work days','Present','At factory','From home','Absent','Attendance %',...RS.map(r=>r[1])]];
+  ms.forEach(ym=>S.emps.forEach(e=>{const st=monStats(e,ym);if(st.p+st.a)as.push([MN[+ym.slice(5)-1]+' '+ym.slice(0,4),e.name,e.code||'',T[e.title].n,st.wd,st.p,st.fc,st.hm,st.a,st.pct==null?'':Math.round(st.pct),...RS.map(r=>st.ab[r[0]]||0)])}));
+  add('Attendance summary',as,[10,22,9,30,10,9,10,10,9,13,12,12,10,11])}
+ return{wb,n:used.length+tr.length-1+ar.length-1};
+}
+const doX=async(b,m)=>{b.disabled=true;m.textContent='Preparing…';
+ try{const X=await loadX(),{wb,n}=buildBook(X);if(!n){m.textContent='Nothing to export yet.';return}
+  const buf=X.write(wb,{bookType:'xlsx',type:'array'}),d=new Date(),stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  await saveFile('Mechanical Design Appraisals '+stamp+'.xlsx',new Blob([buf]));m.textContent='Excel file saved.'}
+ catch(err){const c=err&&err.code;m.textContent=c==='declined'?'Export cancelled.':c==='rate_limited'?'A save prompt is already open.':c==='host_unavailable'?'Open this page in a browser on a computer to export.':err&&err.message==='load'?'Could not load the Excel library — check your connection.':'Export failed, try again.'}
+ finally{b.disabled=false}};
+$('#xls').addEventListener('click',()=>doX($('#xls'),$('#xmsg')));$('#xls2').addEventListener('click',()=>doX($('#xls2'),$('#xmsg2')));
+$('#xls').hidden=false;$('#xls2').hidden=false;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();loadX().catch(()=>{});
+async function saveFile(filename,blob){try{if(dl){await dl.save({filename,data:blob});return}}catch(e){}const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+function kLinkable(title){const m=MET[title]||[],out=[];T[title].k.forEach((k,i)=>{if(m[i]&&m[i]!=='err')out.push([i,kName(title,i)])});out.push([-1,'Not linked to a KPI']);return out}
+function memberPayload(e){return{v:1,empId:e.id,empName:e.name,role:e.title,roleName:T[e.title].n,kpis:kLinkable(e.title),defKpi:defK(e.title),tasks:S.tasks.filter(t=>t.emp===e.id).map(t=>({...t})),generated:TODAY}}
+function genMember(id){const e=S.emps.find(x=>x.id===id);if(!e)return;let t=$('#memberTpl').textContent.split('@@CLOSESCRIPT@@').join('<\/script>');t=t.replace('__BOOT__',JSON.stringify(memberPayload(e)).replace(/</g,'\\u003c'));saveFile(`Tasks - ${e.name}.html`,new Blob([t],{type:'text/html'}))}
+function importTasks(obj){if(!obj||obj.type!=='mdkpi-tasks'||!Array.isArray(obj.tasks))throw new Error('format');
+ let emp=S.emps.find(e=>e.id===obj.empId)||S.emps.find(e=>e.name===obj.empName);if(!emp)throw new Error('emp:'+(obj.empName||obj.empId||'?'));
+ let nw=0,up=0;const F=['date','due','kpi','q','title','project','pri','status','note','doneOn','created'];
+ obj.tasks.forEach(it=>{if(!it||typeof it.title!=='string')return;const ex=S.tasks.find(x=>x.id===it.id);
+  if(ex){if(ex.emp!==emp.id)return;F.forEach(k=>{if(it[k]!==undefined)ex[k]=it[k]});up++}
+  else{let id=it.id;if(!id||S.tasks.some(x=>x.id===id))id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+   S.tasks.push({id,emp:emp.id,date:it.date||TODAY,due:it.due||it.date||TODAY,kpi:Number.isInteger(it.kpi)?it.kpi:defK(emp.title),q:it.q||'',title:it.title,project:it.project||'',pri:['High','Normal','Low'].includes(it.pri)?it.pri:'Normal',status:['todo','doing','done','blocked'].includes(it.status)?it.status:'todo',note:it.note||'',doneOn:it.doneOn||(it.status==='done'?TODAY:undefined),created:it.created||new Date().toISOString(),notified:true});nw++}});
+ return{emp,nw,up}}
+$('#imp').addEventListener('click',()=>$('#impf').click());
+$('#impf').addEventListener('change',e=>{const f=e.target.files[0];if(!f){return}const r=new FileReader();r.onload=()=>{let obj;try{obj=JSON.parse(r.result)}catch(x){$('#xmsg2').textContent='That file is not readable.';return}try{const o=importTasks(obj);touch();if(view==='tasks')renderTasks();$('#xmsg2').textContent=`Imported for ${o.emp.name}: ${o.nw} new, ${o.up} updated. Press Save.`}catch(x){const msg=String(x&&x.message||x);$('#xmsg2').textContent=msg.startsWith('emp:')?`“${msg.slice(4)}” is not in your team — add them first.`:'Not a tasks file from this app.'}};r.readAsText(f);e.target.value=''});
+setView(view);
+(async()=>{try{art=await window.claude?.use?.('artifact')}catch(e){art=null}status()})();
+}
+</script><script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
+</body></html>
